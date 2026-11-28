@@ -58,6 +58,7 @@ class ContentItem extends Model
         'syllabus' => ['kind' => 'syllabus', 'label' => 'Syllabus', 'one' => 'syllabus', 'icon' => 'bi-plus-slash-minus', 'folders' => true, 'fields' => ['title', 'description', 'published_at', 'link_url', 'attachment', 'folder_id']],
         'materials' => ['kind' => 'material', 'label' => 'Study Materials', 'one' => 'study material', 'icon' => 'bi-file-earmark-arrow-down-fill', 'folders' => true, 'fields' => ['title', 'description', 'published_at', 'link_url', 'attachment', 'folder_id']],
         'results' => ['kind' => 'result', 'label' => 'Results', 'one' => 'result', 'icon' => 'bi-file-earmark-spreadsheet', 'folders' => true, 'fields' => ['title', 'description', 'published_at', 'link_url', 'attachment', 'folder_id']],
+        'previous-questions' => ['kind' => 'previous_question', 'label' => 'Previous Questions', 'one' => 'previous question paper', 'icon' => 'bi-folder2-open', 'folders' => true, 'fields' => ['title', 'description', 'published_at', 'link_url', 'attachment', 'folder_id']],
         // website content that is not tied to an exam type
         'achievements' => ['kind' => 'achievement', 'label' => 'Achievements', 'one' => 'achievement', 'icon' => 'bi-trophy', 'global' => true, 'fields' => ['title', 'image', 'description', 'link_url']],
         'site-stats' => ['kind' => 'stat', 'label' => 'Website numbers', 'one' => 'number', 'icon' => 'bi-graph-up-arrow', 'global' => true, 'fields' => ['title', 'description']],

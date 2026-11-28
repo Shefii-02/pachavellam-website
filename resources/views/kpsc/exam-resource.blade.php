@@ -1,4 +1,4 @@
-{{-- Syllabus / study materials / results of an exam type, in folders: /{exam}/syllabus, /{exam}/materials, /{exam}/results --}}
+{{-- Syllabus / study materials / results / previous questions of an exam type, in folders: /{exam}/syllabus, /{exam}/materials, /{exam}/results, /{exam}/previous-questions --}}
 @extends('layouts.kpsc-app')
 @extends('kpsc.section')
 @section('title', $title)
@@ -32,8 +32,8 @@ document.getElementById('caShare').onclick = function () {
         foreach (array_slice($trail, 0, -1) as $t) { $crumbs[$t->title] = $base . '?folder=' . $t->id; }
     }
     $heading = $current ? $current->title : $label . ' - ' . $name;
-    $msg = ['syllabus' => 'Syllabus of ' . $name . ' exams', 'materials' => 'Study materials for ' . $name . ' exams', 'results' => 'Results of ' . $name . ' exams'][$resource];
-    $tabs = ['syllabus' => 'Syllabus', 'materials' => 'Study materials', 'results' => 'Results'];
+    $msg = ['syllabus' => 'Syllabus of ' . $name . ' exams', 'materials' => 'Study materials for ' . $name . ' exams', 'results' => 'Results of ' . $name . ' exams', 'previous-questions' => 'Previous question papers of ' . $name . ' exams'][$resource];
+    $tabs = ['syllabus' => 'Syllabus', 'materials' => 'Study materials', 'results' => 'Results', 'previous-questions' => 'Previous questions'];
 @endphp
 <div class="page-content-wrapper ca-page">
     <div class="container">

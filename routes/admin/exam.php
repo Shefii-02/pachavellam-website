@@ -231,13 +231,13 @@ Route::group(['prefix' => 'admin', 'middleware' => ['admin.area']], function () 
 
     // Banners, What's New, Announcements, Articles, Notifications: common to all exam types (exam types chosen on each item)
     Route::get('content', fn () => redirect(url('admin/content/banners')));
-    Route::prefix('content/{section}/folders')->where(['section' => 'free-classes|articles|syllabus|materials|results'])->group(function () {
+    Route::prefix('content/{section}/folders')->where(['section' => 'free-classes|articles|syllabus|materials|results|previous-questions'])->group(function () {
         Route::post('/', 'Content\\ContentFolderController@store');
         Route::put('{id}', 'Content\\ContentFolderController@update')->whereNumber('id');
         Route::delete('{id}', 'Content\\ContentFolderController@destroy')->whereNumber('id');
     });
     Route::get('content/achievements', fn () => redirect(url('admin/stories')));
-    Route::prefix('content/{section}')->where(['section' => 'free-classes|banners|whats-new|announcements|articles|notifications|syllabus|materials|results|achievements|site-stats|team|faqs|founder|footer-links|key-points|partners'])->group(function () {
+    Route::prefix('content/{section}')->where(['section' => 'free-classes|banners|whats-new|announcements|articles|notifications|syllabus|materials|results|previous-questions|achievements|site-stats|team|faqs|founder|footer-links|key-points|partners'])->group(function () {
         Route::get('/', 'Content\ContentItemController@index');
         Route::get('create', 'Content\ContentItemController@create');
         Route::get('import', 'Content\ContentItemController@importForm');

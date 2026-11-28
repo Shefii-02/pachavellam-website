@@ -288,8 +288,17 @@ foreach (['daily-exams', 'omr-exams', 'gk-exams', 'ca-exams', 'special-exams'] a
     Route::get('{examSlug}/' . $seriesPage, fn (\Illuminate\Http\Request $r, $examSlug) => app(\App\Http\Controllers\PublicCatalogController::class)->series($r, $examSlug, $seriesPage))->where('examSlug', '[a-z0-9-]+');
 }
 
+// the old per exam addresses (/ugc-net/daily-exam, /ssc/model-exam, /rrb/prev-qstn-ans, /ktet/psc-syllabus) open the common pages of the exam type
+foreach (['daily-exam' => 'daily-exams', 'model-exam' => 'omr-exams', 'prev-qstn-ans' => 'previous-questions', 'psc-syllabus' => 'syllabus'] as $old => $new) {
+    Route::get('{examSlug}/' . $old, function ($examSlug) use ($new) {
+        abort_unless(\App\Models\CompetitiveExam::where('slug', $examSlug)->where('status', 1)->exists(), 404);
+
+        return redirect(url($examSlug . '/' . $new), 301);
+    })->where('examSlug', '[a-z0-9-]+');
+}
+
 // syllabus, study materials and results of an exam type: /rrb/syllabus, /ssc/materials, /kpsc/results (folders: ?folder=ID)
-foreach (['syllabus', 'materials', 'results'] as $resourcePage) {
+foreach (['syllabus', 'materials', 'results', 'previous-questions'] as $resourcePage) {
     Route::get('{examSlug}/' . $resourcePage, fn (\Illuminate\Http\Request $r, $examSlug) => app(\App\Http\Controllers\PublicCatalogController::class)->examResource($r, $examSlug, $resourcePage))->where('examSlug', '[a-z0-9-]+');
 }
 

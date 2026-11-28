@@ -157,7 +157,9 @@ class PublicCatalogController extends Controller
                         'items' => (clone $c)->orderByDesc('id')->limit($n)->get()->map(fn ($x) => (object) ['title' => $x->title, 'sub' => 'Course', 'tag' => 'Course', 'url' => url('courses/' . ($x->slug ?: $x->id))])->all()];
                     break;
                 case 'previous-questions':
-                    $d = ['icon' => 'bi-folder2-open', 'all' => $kpsc ? url('kpsc/prev-qstn-ans') : null] + $d;
+                    $d = $kpsc ? ['icon' => 'bi-folder2-open', 'all' => url('kpsc/prev-qstn-ans')] + $d
+                        : ['icon' => 'bi-folder2-open', 'all' => url($exam->slug . '/previous-questions')] + $content('previous_question', fn ($m) => (object) ['title' => $m->title, 'sub' => optional($m->published_at ?? $m->created_at)->format('d M Y'),
+                            'tag' => 'Download', 'url' => $m->attachment ? Storage::url('files/' . $m->attachment) : ($m->landing_url ?: '#')], $n);
                     break;
                 case 'psc-bulletin':
                     $d = ['icon' => 'bi-book', 'all' => $kpsc ? url('kpsc/psc-bulletin') : null] + $d;
@@ -287,7 +289,7 @@ class PublicCatalogController extends Controller
     /** Resources of one exam type (/{exam}/syllabus | materials | results): the folders staff made for it, then the files inside the folder being viewed (?folder=ID). */
     public function examResource(Request $request, $slug, $resource)
     {
-        $cfg = ['syllabus' => ['syllabus', 'Syllabus', 'bi-list-check'], 'materials' => ['material', 'Study materials', 'bi-file-earmark-arrow-down'], 'results' => ['result', 'Results', 'bi-clipboard-check']][$resource] ?? null;
+        $cfg = ['syllabus' => ['syllabus', 'Syllabus', 'bi-list-check'], 'materials' => ['material', 'Study materials', 'bi-file-earmark-arrow-down'], 'results' => ['result', 'Results', 'bi-clipboard-check'], 'previous-questions' => ['previous_question', 'Previous questions', 'bi-folder2-open']][$resource] ?? null;
         abort_unless($cfg, 404);
         [$kind, $label, $icon] = $cfg;
         $exam = CompetitiveExam::where('slug', $slug)->where('status', 1)->firstOrFail();
