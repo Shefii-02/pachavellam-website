@@ -68,7 +68,7 @@ class TestController extends Controller
             return redirect($back)->with('test_msg', 'You have used all the attempts of this test.');
         }
 
-        return redirect(url('tests/attempt/' . $attempt->id));
+        return redirect($exam->attemptUrl($attempt->id));
     }
 
     // ================================================================= the test
@@ -77,14 +77,14 @@ class TestController extends Controller
     {
         $a = $this->attempt($request, $id);
         if ($a->isSubmitted()) {
-            return redirect(url('tests/attempt/' . $a->id . '/result'));
+            return redirect($a->exam->attemptUrl($a->id, 'result'));
         }
         $paper = $this->engine->paper($a->exam);
         $this->engine->resume($a);
         // the clock may have run out while away: one save closes the section / submits
         $a = $this->engine->save($a, $paper, [], null, 'ping');
         if ($a->isSubmitted()) {
-            return redirect(url('tests/attempt/' . $a->id . '/result'));
+            return redirect($a->exam->attemptUrl($a->id, 'result'));
         }
 
         return view('kpsc.tests.play', ['title' => $a->exam->title, 'a' => $a, 'exam' => $a->exam, 'paper' => $paper, 'state' => $this->engine->state($a, $paper)]);
@@ -115,7 +115,7 @@ class TestController extends Controller
     {
         $a = $this->attempt($request, $id);
         if (!$a->isSubmitted()) {
-            return redirect(url('tests/attempt/' . $a->id));
+            return redirect($a->exam->attemptUrl($a->id));
         }
         $exam = $a->exam;
         $paper = $this->engine->paper($exam);

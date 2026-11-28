@@ -21,7 +21,7 @@
 @endsection
 @section('content')
 <div class="t-top">
-    <a class="t-ibtn" href="{{ url('tests/attempt/' . $a->id . '/result') }}" aria-label="Back to result"><i class="bi bi-arrow-left"></i></a>
+    <a class="t-ibtn" href="{{ $exam->attemptUrl($a->id, 'result') }}" aria-label="Back to result"><i class="bi bi-arrow-left"></i></a>
     <div class="s-hd"><b>{{ $exam->title }}</b></div>
     <button class="t-ibtn" id="langBtn" aria-label="Change language" hidden><i class="bi bi-translate"></i></button>
     <button class="t-ibtn" id="palBtn" aria-label="All questions"><i class="bi bi-grid-3x3-gap"></i></button>
@@ -45,7 +45,7 @@
 <div class="s-foot">
     <button class="t-btn" id="prevBtn" aria-label="Previous question"><i class="bi bi-chevron-left"></i></button>
     <button class="t-btn" id="reportBtn"><i class="bi bi-flag" style="color:#e5484d"></i> Report</button>
-    <a class="t-btn" href="{{ url('tests/attempt/' . $a->id . '/result') }}">Test Summary</a>
+    <a class="t-btn" href="{{ $exam->attemptUrl($a->id, 'result') }}">Test Summary</a>
     <button class="t-btn pri" id="nextBtn" aria-label="Next question"><i class="bi bi-chevron-right"></i></button>
 </div>
 

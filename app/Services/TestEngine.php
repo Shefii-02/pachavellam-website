@@ -335,7 +335,7 @@ class TestEngine
             'done' => array_map('intval', array_keys(array_filter($a->sections ?: [], fn ($s) => !empty($s['done'])))),
             'sectionLeft' => collect($paper['sections'])->mapWithKeys(fn ($s) => [$s['id'] => $s['minutes'] ? max(0, $s['minutes'] * 60 - (int) (($a->sections ?: [])[(string) $s['id']]['used'] ?? 0)) : null])->all(),
             'totalLeft' => $paper['minutes'] ? max(0, $paper['minutes'] * 60 - $a->time_used) : null,
-            'result' => $a->status === 'submitted' ? url('tests/attempt/' . $a->id . '/result') : null,
+            'result' => $a->status === 'submitted' ? $a->exam->attemptUrl($a->id, 'result') : null,
         ];
     }
 
@@ -392,7 +392,7 @@ class TestEngine
         return [
             'attempts' => $done->map(fn ($a) => [
                 'no' => (int) $a->attempt_no, 'mark' => round((float) $a->score, 2), 'right' => (int) $a->correct, 'wrong' => (int) $a->wrong, 'skipped' => (int) $a->skipped,
-                'sec' => (int) $a->time_used, 'at' => $a->submitted_at ? $a->submitted_at->format('d M Y, h:i a') : '', 'url' => url('tests/attempt/' . $a->id . '/result'),
+                'sec' => (int) $a->time_used, 'at' => $a->submitted_at ? $a->submitted_at->format('d M Y, h:i a') : '', 'url' => $a->exam->attemptUrl($a->id, 'result'),
             ])->reverse()->values()->all(),
             'count' => $done->count(), 'best' => round((float) $done->max('score'), 2), 'avg' => round((float) $done->avg('score'), 2),
             'accuracy' => $answered > 0 ? round($done->sum('correct') * 100 / $answered, 1) : 0,

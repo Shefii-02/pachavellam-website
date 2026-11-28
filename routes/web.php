@@ -275,6 +275,15 @@ Route::get('seasons/{id}/buy', 'SeasonController@buy')->whereNumber('id')->middl
 // exam series of an exam type: /kpsc/daily-exams, /rrb/omr-exams, /ssc/gk-exams, /kpsc/ca-exams
 foreach (['daily-exams', 'omr-exams', 'gk-exams', 'ca-exams', 'special-exams'] as $seriesPage) {
     Route::get('{examSlug}/' . $seriesPage . '/{seasonSlug}/{testSlug}', fn (\Illuminate\Http\Request $r, $examSlug, $seasonSlug, $testSlug) => app(\App\Http\Controllers\SeasonController::class)->showTest($r, $examSlug, $seriesPage, $seasonSlug, $testSlug))->where(['examSlug' => '[a-z0-9-]+', 'seasonSlug' => '[a-z0-9-]+', 'testSlug' => '[a-z0-9-]+']);
+    // the test of a season exam under its own address: /ssc/daily-exams/ssc-chsl/chsl-15/attempt/37[/result|/solutions|/save|/rate]
+    Route::middleware('auth')->prefix('{examSlug}/' . $seriesPage . '/{seasonSlug}/{testSlug}/attempt/{id}')->where(['examSlug' => '[a-z0-9-]+', 'seasonSlug' => '[a-z0-9-]+', 'testSlug' => '[a-z0-9-]+', 'id' => '[0-9]+'])->group(function () {
+        $t = fn () => app(\App\Http\Controllers\TestController::class);
+        Route::get('/', fn (\Illuminate\Http\Request $r, $e, $s, $x, $id) => $t()->play($r, $id));
+        Route::post('save', fn (\Illuminate\Http\Request $r, $e, $s, $x, $id) => $t()->save($r, $id))->middleware('throttle:120,1');
+        Route::get('result', fn (\Illuminate\Http\Request $r, $e, $s, $x, $id) => $t()->result($r, $id));
+        Route::get('solutions', fn (\Illuminate\Http\Request $r, $e, $s, $x, $id) => $t()->solutions($r, $id));
+        Route::post('rate', fn (\Illuminate\Http\Request $r, $e, $s, $x, $id) => $t()->rate($r, $id))->middleware('throttle:10,1');
+    });
     Route::get('{examSlug}/' . $seriesPage . '/{seasonSlug}', fn (\Illuminate\Http\Request $r, $examSlug, $seasonSlug) => app(\App\Http\Controllers\SeasonController::class)->showBySlug($r, $examSlug,  $seriesPage, $seasonSlug, app(\App\Services\SeasonAccess::class)))->where(['examSlug' => '[a-z0-9-]+', 'seasonSlug' => '[a-z0-9-]+']);
     Route::get('{examSlug}/' . $seriesPage, fn (\Illuminate\Http\Request $r, $examSlug) => app(\App\Http\Controllers\PublicCatalogController::class)->series($r, $examSlug, $seriesPage))->where('examSlug', '[a-z0-9-]+');
 }

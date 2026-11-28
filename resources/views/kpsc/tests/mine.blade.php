@@ -34,7 +34,7 @@
     @forelse ($tests as $t)
         @php
             $mins = $t->duration_minutes ?: null;
-            [$label, $icon, $color, $href] = $t->state === 'completed' ? ['RESULT', 'bi-check-lg', '#1aa260', url('tests/attempt/' . $t->last->id . '/result')]
+            [$label, $icon, $color, $href] = $t->state === 'completed' ? ['RESULT', 'bi-check-lg', '#1aa260', $t->attemptUrl($t->last->id, 'result')]
                 : ($t->state === 'incomplete' ? ['RESUME', 'bi-pause-fill', '#f5b301', url('tests/' . $t->id)]
                 : (!$t->access['ok'] ? ['UNLOCK', 'bi-lock-fill', '#66755d', $t->access['buy']]
                 : ($t->start_at && $t->start_at->isFuture() ? ['UPCOMING', 'bi-clock', '#2f80ed', url('tests/' . $t->id)] : ['START', 'bi-play-fill', 'var(--pv-text)', url('tests/' . $t->id)])));

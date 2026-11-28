@@ -79,7 +79,7 @@
         </div>
         @if ($a->attempt_no > 1)<p style="font-size:.8rem;color:var(--pv-muted);margin:10px 0 0">Rank is worked out against everyone's first attempt.</p>@endif
         @if ($others->count() > 1)
-            <div class="r-chips" style="margin:12px 0 0">@foreach ($others as $o)<a class="r-chip" style="text-decoration:none" href="{{ url('tests/attempt/' . $o->id . '/result') }}" aria-pressed="{{ $o->id === $a->id ? 'true' : 'false' }}">Attempt {{ $o->attempt_no }}: {{ $f($o->score) }}</a>@endforeach</div>
+            <div class="r-chips" style="margin:12px 0 0">@foreach ($others as $o)<a class="r-chip" style="text-decoration:none" href="{{ $exam->attemptUrl($o->id, 'result') }}" aria-pressed="{{ $o->id === $a->id ? 'true' : 'false' }}">Attempt {{ $o->attempt_no }}: {{ $f($o->score) }}</a>@endforeach</div>
         @endif
     </section>
 
@@ -145,7 +145,7 @@
 </div>
 
 @include('partials.adsense')
-<div class="r-foot"><a class="t-btn pri" href="{{ url('tests/attempt/' . $a->id . '/solutions') }}"><i class="bi bi-eye"></i> View Solutions</a></div>
+<div class="r-foot"><a class="t-btn pri" href="{{ $exam->attemptUrl($a->id, 'solutions') }}"><i class="bi bi-eye"></i> View Solutions</a></div>
 <script type="application/json" id="chartData">@json($chart)</script>
 @endsection
 @section('scripts')
@@ -165,7 +165,7 @@
         b.addEventListener('click', function () {
             var r = +b.dataset.r;
             [].forEach.call(document.querySelectorAll('[data-r]'), function (x) { x.classList.toggle('on', +x.dataset.r <= r); x.setAttribute('aria-checked', +x.dataset.r === r); });
-            fetch(@json(url('tests/attempt/' . $a->id . '/rate')), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CSRF }, body: JSON.stringify({ rating: r }) });
+            fetch(@json($exam->attemptUrl($a->id, 'rate')), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CSRF }, body: JSON.stringify({ rating: r }) });
         });
     });
     // share

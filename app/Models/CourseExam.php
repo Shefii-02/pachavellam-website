@@ -71,6 +71,17 @@ class CourseExam extends Model
         return url('tests/' . $this->id);
     }
 
+    /** An attempt of this exam under the exam's own address (/ssc/daily-exams/ssc-chsl/chsl-15/attempt/37/result); $suffix: '', 'result', 'solutions', 'save', 'rate'. */
+    public function attemptUrl(int $attemptId, string $suffix = ''): string
+    {
+        $base = $this->publicUrl();
+        if (str_starts_with($base, url('tests/'))) {   // an exam outside a season keeps /tests/attempt/{id}
+            $base = url('tests');
+        }
+
+        return $base . '/attempt/' . $attemptId . ($suffix !== '' ? '/' . $suffix : '');
+    }
+
     public function season()
     {
         return $this->belongsTo(\App\Models\ExamSeason::class, 'season_id');

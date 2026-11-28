@@ -85,7 +85,7 @@
 <script>
 (function () {
     var D = JSON.parse(document.getElementById('paperData').textContent), P = D.paper, S = D.state;
-    var SAVE = @json(url('tests/attempt/' . $a->id . '/save')), REPORT = @json(url('tests/' . $exam->id . '/report')), BACK = @json(url('tests/' . $exam->id));
+    var SAVE = @json($exam->attemptUrl($a->id, 'save')), REPORT = @json(url('tests/' . $exam->id . '/report')), BACK = @json($exam->publicUrl());
     var CSRF = document.querySelector('meta[name="csrf-token"]').content;
     var LN = { en: 'English', ml: 'മലയാളം', hi: 'हिन्दी', ta: 'தமிழ்', kn: 'ಕನ್ನಡ' };
     var A = D.answers || {}, dirty = {}, lang = D.lang || P.langs[0], langDirty = false;
