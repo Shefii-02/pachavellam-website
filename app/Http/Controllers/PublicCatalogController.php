@@ -458,6 +458,56 @@ class PublicCatalogController extends Controller
         return response()->json(['ended' => true, 'cutoff' => null, 'rows' => $out, 'total' => $total, 'more' => $page * $per < $total, 'me' => $me, 'notice' => $notice, 'loggedIn' => (bool) $user]);
     }
 
+    /** JSON for the "My attempts" dropdown of a builder exam card: the student's own submitted attempts, latest first. */
+    public function courseSummary(Request $request, $id)
+    {
+        $exam = \App\Models\CourseExam::where('status', 'published')->findOrFail($id);
+        $user = auth()->user();
+        $mine = $user ? \App\Models\CourseExamAttempt::where('course_exam_id', $exam->id)->where('user_id', $user->id)->where('status', 'submitted')->orderByDesc('id')->limit(20)->get()->map(fn ($a) => [
+            'name' => $user->name, 'right' => (int) $a->correct, 'wrong' => (int) $a->wrong, 'mark' => round((float) $a->score, 2), 'below' => false,
+            'at' => $a->submitted_at ? $a->submitted_at->format('d M Y, h:i a') : ''])->values() : collect();
+
+        return response()->json(['loggedIn' => (bool) $user, 'ended' => true, 'cutoff' => null, 'mine' => $mine, 'title' => $exam->title ?: 'Exam']);
+    }
+
+    /** The leaderboard drawer of a builder exam: first attempts, 25 per page, plus the signed-in student's own rank. An exam with no end time shows it at once; one with an end time opens it when the exam ends. */
+    public function courseLeaderboard(Request $request, $id)
+    {
+        $exam = \App\Models\CourseExam::where('status', 'published')->findOrFail($id);
+        $user = auth()->user();
+        if ($exam->end_at && $exam->end_at->isFuture()) {
+            return response()->json(['ended' => false, 'endsAt' => $exam->end_at->format('d M Y, h:i a'), 'rows' => [], 'total' => 0, 'more' => false, 'me' => null, 'loggedIn' => (bool) $user]);
+        }
+        $per = 25;
+        $page = max(1, (int) $request->query('page', 1));
+        $base = fn () => \App\Models\CourseExamAttempt::where('course_exam_id', $exam->id)->where('status', 'submitted')->where('attempt_no', 1)
+            ->when($exam->end_at, fn ($q) => $q->where('submitted_at', '<=', $exam->end_at));
+        $order = fn ($q) => $q->orderByDesc('score')->orderBy('time_used')->orderBy('id');
+        $total = $base()->count();
+        $rows = $order($base())->with('user:id,name')->skip(($page - 1) * $per)->take($per)->get();
+        $out = $rows->values()->map(fn ($a, $i) => ['rank' => ($page - 1) * $per + $i + 1, 'name' => $a->user?->name ?: 'Student', 'right' => (int) $a->correct, 'wrong' => (int) $a->wrong,
+            'mark' => round((float) $a->score, 2), 'me' => $user && $a->user_id == $user->id]);
+
+        $me = null;
+        if ($user) {
+            $best = $order($base())->where('user_id', $user->id)->first();
+            if ($best) {
+                $rank = $base()->where(fn ($q) => $q->where('score', '>', $best->score)
+                    ->orWhere(fn ($w) => $w->where('score', $best->score)->where(fn ($x) => $x->where('time_used', '<', $best->time_used)
+                        ->orWhere(fn ($y) => $y->where('time_used', $best->time_used)->where('id', '<', $best->id)))))->count() + 1;
+                $me = ['rank' => $rank, 'name' => $user->name ?: 'You', 'mark' => round((float) $best->score, 2), 'right' => (int) $best->correct, 'wrong' => (int) $best->wrong, 'below' => false];
+            }
+        }
+        $notice = null;
+        if ($user && $exam->end_at && !$base()->where('user_id', $user->id)->exists()) {
+            $notice = \App\Models\CourseExamAttempt::where('user_id', $user->id)->where('course_exam_id', $exam->id)->exists()
+                ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.'
+                : 'You did not attend this exam, so you are not on the leaderboard.';
+        }
+
+        return response()->json(['ended' => true, 'cutoff' => null, 'rows' => $out, 'total' => $total, 'more' => $page * $per < $total, 'me' => $me, 'notice' => $notice, 'loggedIn' => (bool) $user]);
+    }
+
     /** The leaderboard drawer of an OMR exam: 25 students per page (ranked), plus the signed-in student's own best rank. Opens once the exam has ended. */
     public function omrLeaderboard(Request $request, $id)
     {
@@ -540,6 +590,7 @@ class PublicCatalogController extends Controller
                 'omr' => $legacyRow && $e->section === 'Model Exam', 'omrId' => $legacyRow ? $e->id : null,
                 'answerKey' => $legacyRow && $e->section === 'Model Exam' ? url('kpsc/model-exam/' . $e->exam_date . '/' . $e->id . '/answerkey') : null,
                 'dailyId' => $legacyRow && $e->section !== 'Model Exam' ? $e->id : null,
+                'courseId' => $legacyRow ? null : $e->id,
                 'tag' => $t, 'tagc' => $c, 'state' => $state, 'inPaid' => $se && $access->isPaid($se), 'paid' => false, 'done' => $legacyRow && in_array($e->id, $done),
                 'url' => $state === 'locked' && $se ? $access->buyUrl($se) : $examUrl,
                 'sort' => ($legacyRow ? (string) $e->exam_date : ($e->start_at ? $e->start_at->format('Y-m-d') : '0000-00-00')) . sprintf('%08d', $e->id),

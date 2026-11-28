@@ -153,6 +153,7 @@ class SeasonController extends Controller
             $state = $access->state($user, $season, 'course', $e->id);
             $rows[] = (object) ($span($e->start_at, $e->end_at) + ['title' => $e->title, 'date' => $e->start_at ? $e->start_at->format('d M Y, h:i a') : '', 'tag' => $t, 'tagc' => $c, 'state' => $state, 'done' => $attended, 'paid' => false,
                 'attended' => $attended, 'bucket' => $bucket($c, $attended), 'pos' => $e->season_position,
+                'courseId' => $e->id,
                 'url' => $state === 'locked' ? null : $e->setRelation('season', $season)->publicUrl(), 'sort' => $sortKey($e->start_at, $e->start_at, $e->id)]);   // the exam's own address, not the hidden series course
         }
         // the order the admin set by dragging (exams not placed yet first); with none set: newest date and time first

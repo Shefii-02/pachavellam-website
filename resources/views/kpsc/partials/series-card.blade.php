@@ -30,10 +30,12 @@
 {{-- One exam as a card (same look as the course cards). Needs $r (title, date, tag, tagc, url, done, paid, state, inPaid); optional $n (number), $lockUrl (where a locked exam sends the student). --}}
 @php
     $locked = ($r->state ?? 'free') === 'locked';
+    $lbId = !empty($r->dailyId) ? $r->dailyId : ($r->courseId ?? null);   // daily (old KPSC) exam or builder exam
+    $lbKind = !empty($r->dailyId) ? 'daily-exam' : 'course-exam';
     $href = $locked ? ($lockUrl ?? (auth()->check() ? $r->url : url('sign-in'))) : $r->url;
     if ($locked && !auth()->check()) { $href = url('sign-in'); }
 @endphp
-<div class="col-12 col-md-6"><div class="sr-card sr-xc {{ $locked ? 'lock' : '' }}" @if (!empty($r->dailyId) && !$locked && $r->tagc !== 'up') data-omr="{{ $r->dailyId }}" data-sum="{{ url('kpsc/daily-exam-summary') }}" @endif>
+<div class="col-12 col-md-6"><div class="sr-card sr-xc {{ $locked ? 'lock' : '' }}" @if ($lbId && !$locked && $r->tagc !== 'up') data-omr="{{ $lbId }}" data-sum="{{ url('kpsc/' . $lbKind . '-summary') }}" @endif>
     <div class="bd">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="small text-muted">@isset($n)#{{ $n }} · @endisset{{ $r->date }}</span>
@@ -50,11 +52,11 @@
             @elseif ($r->done)<a class="sr-go done" href="{{ $href }}"><i class="bi bi-check2"></i> Attempted</a>
             @elseif ($r->tagc === 'end')<a class="sr-go off" href="{{ $href }}">Practice</a>
             @else<a class="sr-go" href="{{ $href }}">Attempt</a>@endif
-            @if (!empty($r->dailyId) && !$locked && $r->tagc !== 'up')<span class="small text-muted ms-auto omr-last"></span>@endif
+            @if ($lbId && !$locked && $r->tagc !== 'up')<span class="small text-muted ms-auto omr-last"></span>@endif
         </div>
-        @if (!empty($r->dailyId) && !$locked && $r->tagc !== 'up')
+        @if ($lbId && !$locked && $r->tagc !== 'up')
         <details class="omr-dr mt-2" data-w="mine"><summary><i class="bi bi-clock-history"></i> My attempts</summary><div class="omr-body small">Loading…</div></details>
-        <button type="button" class="omr-lb-btn mt-2" data-lb="{{ $r->dailyId }}" data-lb-base="{{ url('kpsc/daily-exam-leaderboard-data') }}" data-title="{{ $r->title }}"><i class="bi bi-trophy-fill"></i> Leaderboard <i class="bi bi-chevron-right ms-auto"></i></button>
+        <button type="button" class="omr-lb-btn mt-2" data-lb="{{ $lbId }}" data-lb-base="{{ url('kpsc/' . $lbKind . '-leaderboard-data') }}" data-title="{{ $r->title }}"><i class="bi bi-trophy-fill"></i> Leaderboard <i class="bi bi-chevron-right ms-auto"></i></button>
         @endif
     </div>
 </div></div>

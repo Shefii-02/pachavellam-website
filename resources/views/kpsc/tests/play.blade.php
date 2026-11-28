@@ -312,8 +312,9 @@
     window.addEventListener('beforeunload', function () { if (!ended && Object.keys(dirty).length) save('ping', true).catch(function () {}); });
 
     // ---------------------------------------------------------------- start where the student left off
-    var startAt = 0;
-    for (var k = 0; k < qs.length; k++) { if (qs[k].id === D.q && canOpen(secOf[qs[k].id].id)) { startAt = k; break; } if (canOpen(secOf[qs[k].id].id) && !startAt && secOf[qs[k].id].id === S.section) startAt = k; }
+    var startAt = 0, sectionFirst = -1;   // sectionFirst: first question of the current section (index 0 is a valid answer, so it is not tested as !startAt)
+    for (var k = 0; k < qs.length; k++) { if (qs[k].id === D.q && canOpen(secOf[qs[k].id].id)) { sectionFirst = -2; startAt = k; break; } if (sectionFirst === -1 && canOpen(secOf[qs[k].id].id) && secOf[qs[k].id].id === S.section) sectionFirst = k; }
+    if (sectionFirst >= 0) startAt = sectionFirst;
     if (!canOpen(secOf[qs[startAt].id].id)) for (k = 0; k < qs.length; k++) if (canOpen(secOf[qs[k].id].id)) { startAt = k; break; }
     show(startAt);
     $('clock').textContent = fmt(left);

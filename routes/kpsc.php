@@ -33,6 +33,8 @@ Route::group(['prefix' => 'kpsc', 'as' => 'kpsc'], function () {
     Route::get('model-exam/{date}/{id}/leaderboard', 'cms\HomeController@model_exam_leaderboard');
     Route::get('daily-exam-summary/{id}', 'PublicCatalogController@dailySummary')->whereNumber('id');   // the same two drawers on the daily exam cards
     Route::get('daily-exam-leaderboard-data/{id}', 'PublicCatalogController@dailyLeaderboard')->whereNumber('id');
+    Route::get('course-exam-summary/{id}', 'PublicCatalogController@courseSummary')->whereNumber('id');   // builder exam cards: my attempts + leaderboard
+    Route::get('course-exam-leaderboard-data/{id}', 'PublicCatalogController@courseLeaderboard')->whereNumber('id');
     Route::get('model-exam-summary/{id}', 'PublicCatalogController@omrSummary')->whereNumber('id');   // drawers on the OMR listing: my attempts + leaderboard
     Route::get('model-exam-leaderboard-data/{id}', 'PublicCatalogController@omrLeaderboard')->whereNumber('id');
     Route::get('model-exam/{date}/{id}/answerkey', 'cms\HomeController@model_exam_answerkey');
