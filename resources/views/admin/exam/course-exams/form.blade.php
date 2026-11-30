@@ -108,7 +108,9 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Leaderboard</label>
-                    @php($lbMode = old('leaderboard_mode', $editing ? ($item->leaderboard_mode ?? 'after_end') : 'after_end'))
+                    @php
+                        $lbMode = old('leaderboard_mode', $editing ? ($item->leaderboard_mode ?? 'after_end') : 'after_end');
+                    @endphp
                     <select class="form-select" name="leaderboard_mode">
                         <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends</option>
                         <option value="always" @selected($lbMode === 'always')>Always show (even before attending)</option>
