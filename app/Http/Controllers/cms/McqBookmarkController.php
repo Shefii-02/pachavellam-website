@@ -17,14 +17,20 @@ class McqBookmarkController extends Controller
         $exam = DailyExam::where('section', '<>', 'Model Exam')->findOrFail($id);
         $d = $request->validate(['question_id' => 'required|integer']);
         $q = DailyExamdetails::where('exam_id', $exam->id)->findOrFail($d['question_id']);
-        $row = QuestionBookmark::where('user_id', auth()->id())->where('question_id', $q->id)->first();
-        if ($row) {
-            $row->delete();
+        $mine = fn () => QuestionBookmark::where('user_id', auth()->id())->where('question_id', $q->id);
+        if ($mine()->exists()) {
+            $mine()->delete();
+            $saved = false;
         } else {
-            QuestionBookmark::create(['user_id' => auth()->id(), 'exam_id' => $exam->id, 'question_id' => $q->id]);
+            try {
+                QuestionBookmark::create(['user_id' => auth()->id(), 'exam_id' => $exam->id, 'question_id' => $q->id]);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // the same tap arrived twice at once (double tap, retry): the question is already saved, which is what was asked
+            }
+            $saved = true;
         }
 
-        return response()->json(['saved' => !$row, 'count' => QuestionBookmark::where('user_id', auth()->id())->count()]);
+        return response()->json(['saved' => $saved, 'count' => QuestionBookmark::where('user_id', auth()->id())->count()]);
     }
 
     /** My account > Saved questions, newest first, grouped by exam. */
