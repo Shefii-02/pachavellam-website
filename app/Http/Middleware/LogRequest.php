@@ -88,7 +88,7 @@ class LogRequest
         }
 
         // one write per user / platform / version every few minutes, not one per request
-        if (!Cache::add("upa:$userId:$platform:" . ($client['app_version'] ?? '-'), 1, self::ACTIVITY_THROTTLE)) {
+        if (!Cache::store('file')->add("upa:$userId:$platform:" . ($client['app_version'] ?? '-'), 1, self::ACTIVITY_THROTTLE)) {
             return;
         }
 

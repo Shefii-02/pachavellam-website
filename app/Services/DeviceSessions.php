@@ -63,7 +63,7 @@ class DeviceSessions
             'device_name' => $info['device_model'], 'os_version' => $info['os_version'], 'app_version' => $info['app_version'],
             'ip' => $request->ip(), 'user_agent' => mb_substr((string) $request->userAgent(), 0, 255) ?: null, 'last_active_at' => now(),
         ]);
-        Cache::forget('ds:' . $s->sid);
+        Cache::store('file')->forget('ds:' . $s->sid);
 
         return $s;
     }
@@ -75,7 +75,7 @@ class DeviceSessions
             ->when($exceptSid, fn ($w) => $w->where('sid', '!=', $exceptSid));
         $rows = $q->get(['id', 'sid']);
         foreach ($rows as $r) {
-            Cache::put('ds:' . $r->sid, 'revoked', now()->addDays(60));
+            Cache::store('file')->put('ds:' . $r->sid, 'revoked', now()->addDays(60));
         }
         DeviceSession::whereIn('id', $rows->pluck('id'))->update(['revoked_at' => now(), 'revoked_by' => $by]);
 
@@ -87,14 +87,14 @@ class DeviceSessions
         if (!$sid) {
             return;
         }
-        Cache::put('ds:' . $sid, 'revoked', now()->addDays(60));
+        Cache::store('file')->put('ds:' . $sid, 'revoked', now()->addDays(60));
         DeviceSession::live()->where('sid', $sid)->update(['revoked_at' => now(), 'revoked_by' => $by]);
     }
 
     /** Is this device still signed in? Unknown ids (older tokens) count as signed in. Cached, so it is cheap on every request. */
     public function valid(string $sid): bool
     {
-        $state = Cache::remember('ds:' . $sid, 120, fn () => DeviceSession::where('sid', $sid)->whereNull('revoked_at')->exists() ? 'ok' : (DeviceSession::where('sid', $sid)->exists() ? 'revoked' : 'unknown'));
+        $state = Cache::store('file')->remember('ds:' . $sid, 120, fn () => DeviceSession::where('sid', $sid)->whereNull('revoked_at')->exists() ? 'ok' : (DeviceSession::where('sid', $sid)->exists() ? 'revoked' : 'unknown'));
 
         return $state !== 'revoked';
     }
@@ -102,7 +102,7 @@ class DeviceSessions
     /** Mark the device as used (at most once in 5 minutes). */
     public function touch(string $sid, Request $request): void
     {
-        if (!Cache::add('ds:t:' . $sid, 1, 300)) {
+        if (!Cache::store('file')->add('ds:t:' . $sid, 1, 300)) {
             return;
         }
         DeviceSession::where('sid', $sid)->whereNull('revoked_at')->update(['last_active_at' => now(), 'ip' => $request->ip()]);

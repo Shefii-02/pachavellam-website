@@ -17,7 +17,7 @@ class HomeController extends Controller
     //
     public function index(){
 
-        if($_SERVER['HTTP_USER_AGENT'] == 'Android' || $_SERVER['HTTP_USER_AGENT'] == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"){
+        if(($_SERVER['HTTP_USER_AGENT'] ?? '') == 'Android' || ($_SERVER['HTTP_USER_AGENT'] ?? '') == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"){
                 return view("test.new-home");
             // return '<h1 style="margin:0 auto; top:50%">we`are introduce new version please hold on..</h1>';
         }

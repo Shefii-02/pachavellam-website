@@ -62,7 +62,7 @@ class SecurityController extends Controller
         $d = $request->validate(['ip' => 'required|ip', 'kind' => 'required|in:block,allow', 'reason' => 'nullable|string|max:150', 'hours' => 'nullable|integer|min:1|max:8760']);
         abort_if($d['kind'] === 'block' && $d['ip'] === $request->ip(), 422, 'That is your own IP - you would lock yourself out.');
         BlockedIp::updateOrCreate(['ip' => $d['ip']], ['kind' => $d['kind'], 'reason' => $d['reason'] ?? null, 'until' => !empty($d['hours']) ? now()->addHours($d['hours']) : null, 'created_by' => $request->user()->id]);
-        Cache::forget('security:ips');
+        Cache::store('file')->forget('security:ips');
 
         return back()->with('message', 'IP list updated');
     }
@@ -71,7 +71,7 @@ class SecurityController extends Controller
     {
         $this->allow($request);
         BlockedIp::whereKey($id)->delete();
-        Cache::forget('security:ips');
+        Cache::store('file')->forget('security:ips');
 
         return back()->with('message', 'IP removed from the list');
     }

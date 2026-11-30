@@ -52,7 +52,7 @@ class SecurityGate
     /** @return array{0: array<string,int>, 1: array<string,int>}  [ip => until timestamp (0 = for good)] */
     private function lists(): array
     {
-        return Cache::remember('security:ips', 60, function () {
+        return Cache::store('file')->remember('security:ips', 60, function () {
             $rows = BlockedIp::where(fn ($q) => $q->whereNull('until')->orWhere('until', '>', now()))->get();
 
             return [$rows->where('kind', 'block')->mapWithKeys(fn ($r) => [$r->ip => $r->until ? $r->until->timestamp : 0])->all(), $rows->where('kind', 'allow')->mapWithKeys(fn ($r) => [$r->ip => 0])->all()];
@@ -65,11 +65,11 @@ class SecurityGate
         if ($after <= 0) {
             return;
         }
-        Cache::add('security:s:' . $ip, 0, 600);
-        if (Cache::increment('security:s:' . $ip) >= $after) {
+        Cache::store('file')->add('security:s:' . $ip, 0, 600);
+        if (Cache::store('file')->increment('security:s:' . $ip) >= $after) {
             BlockedIp::updateOrCreate(['ip' => $ip], ['kind' => 'block', 'reason' => 'Automatic: kept exceeding the request limit', 'until' => now()->addMinutes(max(1, (int) SiteSetting::get('rl_autoblock_minutes', '10')))]);
-            Cache::forget('security:ips');
-            Cache::forget('security:s:' . $ip);
+            Cache::store('file')->forget('security:ips');
+            Cache::store('file')->forget('security:s:' . $ip);
         }
     }
 
