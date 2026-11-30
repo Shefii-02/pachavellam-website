@@ -194,10 +194,10 @@
             <div class="col-md-2"><label class="form-label small">Time limit (min)</label><input type="number" data-f="duration_minutes" min="1" class="form-control form-control-sm"></div>
             <div class="col-md-2"><label class="form-label small">Right mark</label><input type="number" step="0.01" min="0" data-f="right_mark" class="form-control form-control-sm" placeholder="exam"></div>
             <div class="col-md-2"><label class="form-label small">Negative mark</label><input type="number" step="0.01" min="0" data-f="negative_mark" class="form-control form-control-sm" placeholder="exam"></div>
-            <div class="col-md-3"><label class="form-label small">Section instructions</label>
+            <div class="col-md-3 sec-instr"><label class="form-label small">Section instructions</label>
                 <select data-f="instruction_type" class="form-select form-select-sm instr-type"><option value="none">None</option><option value="text">Write as text</option><option value="pdf">Upload a PDF</option></select></div>
-            <div class="col-md-9 instr-text" style="display:none"><label class="form-label small">Instructions text</label>@if ($saved->count())<select class="form-select form-select-sm mb-1 saved-instr" data-target="[data-f=instruction]"><option value="">Pick a saved instruction…</option>@foreach ($saved as $si)<option value="{{ $si->id }}">{{ $si->name }} ({{ strtoupper($si->kind) }})</option>@endforeach</select>@endif<textarea data-f="instruction" rows="2" class="form-control form-control-sm"></textarea></div>
-            <div class="col-md-9 instr-pdf" style="display:none"><label class="form-label small">Instructions PDF</label><input type="file" data-pdf accept="application/pdf" class="form-control form-control-sm"><div class="form-text pdf-current"></div></div>
+            <div class="col-md-9 sec-instr instr-text" style="display:none"><label class="form-label small">Instructions text</label>@if ($saved->count())<select class="form-select form-select-sm mb-1 saved-instr" data-target="[data-f=instruction]"><option value="">Pick a saved instruction…</option>@foreach ($saved as $si)<option value="{{ $si->id }}">{{ $si->name }} ({{ strtoupper($si->kind) }})</option>@endforeach</select>@endif<textarea data-f="instruction" rows="2" class="form-control form-control-sm"></textarea></div>
+            <div class="col-md-9 sec-instr instr-pdf" style="display:none"><label class="form-label small">Instructions PDF</label><input type="file" data-pdf accept="application/pdf" class="form-control form-control-sm"><div class="form-text pdf-current"></div></div>
         </div>
     </div>
 </template>
@@ -249,11 +249,13 @@
             var node = build(i, source[i] || null);
             node.querySelector('.section-no').textContent = n > 1 ? 'Section ' + (i + 1) : 'Exam time and marks';
             node.querySelector('.title-col').style.display = n > 1 ? '' : 'none';
+            // one section: the exam's own Instructions box above is used, so no section instructions here
+            node.querySelectorAll('.sec-instr').forEach(function (el) { el.classList.toggle('d-none', n === 1); });
             list.appendChild(node);
         }
         document.getElementById('sectionHelp').textContent = n > 1
             ? 'Each section has its own title and time limit; students attend them one by one. Questions are added to each section after you create the exam.'
-            : 'One section: the questions are listed together. Time and marks come from the exam above (optional overrides here).';
+            : 'One section: the questions are listed together. Time and marks come from the exam above (optional overrides here); instructions come from the exam above.';
     }
     count.addEventListener('change', render);
     var savedBodies = @json($saved->pluck('body', 'id'));
