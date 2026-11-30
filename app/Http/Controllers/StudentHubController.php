@@ -188,6 +188,10 @@ class StudentHubController extends Controller
         ], ['mobile.regex' => 'Enter a valid mobile number.', 'pincode.regex' => 'Pincode has 6 digits.']);
 
         foreach (['name', 'email', 'mobile', 'gender', 'dob', 'address', 'city', 'state', 'pincode'] as $f) {
+            // email and mobile identify the account (the email column cannot be empty): a blank box keeps what is saved
+            if (in_array($f, ['email', 'mobile'], true) && blank($data[$f] ?? null)) {
+                continue;
+            }
             $user->{$f} = $data[$f] ?? null;
         }
         if ($request->hasFile('photo')) {

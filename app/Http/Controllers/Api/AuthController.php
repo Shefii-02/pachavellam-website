@@ -239,7 +239,9 @@ class AuthController extends Controller
 
                 $finduser = User::where('google_id', $user['uid'])->orwhere('email', $user['email'])->first();
                 if ($finduser) {
-                    $finduser->email = $user['email'];
+                    if (!blank($user['email'] ?? null)) {   // the email column cannot be empty: keep the saved one
+                        $finduser->email = $user['email'];
+                    }
                     $finduser->google_id = $user['uid'];
                     if ($finduser->image == null || $finduser->image == '') {
                         $contents = file_get_contents($user['image']);
