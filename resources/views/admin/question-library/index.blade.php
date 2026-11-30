@@ -145,9 +145,8 @@
                                 <div class="card-body py-2 d-flex flex-column">
                                     <div class="d-flex justify-content-between align-items-start mb-1">
                                         <input type="checkbox" class="form-check-input row-check mt-1" name="ids[]" value="{{ $item->id }}">
-                                        <span class="text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-src="qv-{{ $item->id }}" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a></span>
+                                        <span class="text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-url="{{ $base }}/questions/{{ $item->id }}/view" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a></span>
                                     </div>
-                                    @include('admin.question-library._view-body')
                                     <div class="mb-2" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">
                                         @if ($item->hasImages())<i class="bi bi-image text-info me-1" title="has pictures"></i>@endif
                                         {{ $item->plainQuestion(220) }}
@@ -188,7 +187,7 @@
                                 <td class="small"><a href="{{ $base }}?folder={{ $item->folder_id }}">{{ $item->folder?->name }}</a></td>
                                 <td class="small">{{ $item->categories->pluck('name')->take(3)->implode(', ') }}{{ $item->categories->count() > 3 ? ' +' . ($item->categories->count() - 3) : '' }}</td>
                                 <td>@foreach ($item->texts as $tx)<span class="badge bg-light text-dark border">{{ strtoupper($tx->lang) }}</span> @endforeach</td>
-                                <td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-src="qv-{{ $item->id }}" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a>@include('admin.question-library._view-body')</td>
+                                <td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-url="{{ $base }}/questions/{{ $item->id }}/view" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a>@include('admin.question-library._view-body')</td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="text-center text-muted py-4">No questions here yet. Use "Import questions" or "Add question".</td></tr>
@@ -267,8 +266,12 @@
 
 <script>
 document.getElementById('viewQuestionModal').addEventListener('show.bs.modal', function (e) {
-    var src = document.getElementById(e.relatedTarget.getAttribute('data-src'));
-    document.getElementById('viewQuestionBody').innerHTML = src ? src.innerHTML : '';
+    var body = document.getElementById('viewQuestionBody');
+    body.innerHTML = '<div class="text-center text-muted py-4">Loading...</div>';
+    fetch(e.relatedTarget.getAttribute('data-url'), {headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+        .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+        .then(function (h) { body.innerHTML = h; })
+        .catch(function () { body.innerHTML = '<div class="text-danger text-center py-4">Could not load this question.</div>'; });
 });
 document.getElementById('folderModal').addEventListener('show.bs.modal', function (e) {
     var b = e.relatedTarget; if (!b) return;

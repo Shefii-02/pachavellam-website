@@ -4,7 +4,7 @@
     $correctNums = $item->correctList();
     $rich = fn ($v) => $item->is_rich ? \App\Support\SafeHtml::clean($v) : nl2br(e((string) $v));
 @endphp
-<div id="qv-{{ $item->id }}" class="d-none">
+<div>
     <div class="small text-muted mb-2">{{ $item->typeLabel() }}{{ $item->difficulty ? ' · ' . ucfirst($item->difficulty) : '' }} · Answer: <strong>{{ $item->answerLabel() }}</strong></div>
     @foreach ($item->texts as $tx)
         <div class="{{ !$loop->last ? 'mb-4 pb-3 border-bottom' : '' }}">

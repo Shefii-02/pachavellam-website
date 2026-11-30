@@ -150,6 +150,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['admin.area']], function () 
             Route::get('questions/create', 'Exam\QuestionLibraryController@createQuestion');
             Route::post('questions', 'Exam\QuestionLibraryController@storeQuestion');
             Route::post('questions/bulk', 'Exam\QuestionLibraryController@bulk');
+            Route::get('questions/{id}/view', 'Exam\QuestionLibraryController@viewQuestion')->whereNumber('id');
             Route::get('questions/{id}/edit', 'Exam\QuestionLibraryController@editQuestion')->whereNumber('id');
             Route::put('questions/{id}', 'Exam\QuestionLibraryController@updateQuestion')->whereNumber('id');
             Route::delete('questions/{id}', 'Exam\QuestionLibraryController@destroyQuestion')->whereNumber('id');

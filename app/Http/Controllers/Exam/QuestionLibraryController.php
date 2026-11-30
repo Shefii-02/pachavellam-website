@@ -205,6 +205,14 @@ class QuestionLibraryController extends Controller
         return view('admin.question-library.question-form', $this->formData($exam, null, $request->folder, $request));
     }
 
+    /** One question for the "view" modal (an HTML fragment, loaded when the eye button is clicked). */
+    public function viewQuestion(Request $request, $examSlug, $id)
+    {
+        $exam = $this->exam($examSlug);
+
+        return view('admin.question-library._view-body', ['item' => $this->question($exam, $id)->load('texts')]);
+    }
+
     public function editQuestion(Request $request, $examSlug, $id)
     {
         $exam = $this->exam($examSlug);
