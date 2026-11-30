@@ -99,6 +99,7 @@
         <div class="list-group list-group-flush">
             @forelse ($section->links as $li => $link)
                 @php $q = $link->question; @endphp
+                @continue(! $q)
                 <div class="list-group-item bg-transparent d-flex gap-3 align-items-start">
                     <div class="text-muted" style="width:28px">{{ $li + 1 }}.</div>
                     <div class="flex-grow-1">
