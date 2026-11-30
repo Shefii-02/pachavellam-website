@@ -23,6 +23,7 @@ class SeriesExamRoute
         $params = $route->parameters();
         abort_unless(isset(ExamSeriesController::KINDS[$params['kind'] ?? '']), 404);
 
+        abort_if(in_array($params['exam'], CompetitiveExam::OWN_SECTIONS, true), 404);   // UG-PG has its own section
         $exam = CompetitiveExam::where('slug', $params['exam'])->firstOrFail();
         $course = ExamSeriesController::seriesCourse($exam, (int) $request->user()->id);
         $feature = ExamFeature::where('slug', ExamSeriesController::KINDS[$params['kind']][0])->firstOrFail();

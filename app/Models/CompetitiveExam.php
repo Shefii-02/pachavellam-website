@@ -44,9 +44,12 @@ class CompetitiveExam extends Model
         return $this->hasMany(ExamCourse::class, 'exam_id');
     }
 
+    /** UG-PG has its own section (/ug-pg, admin/ug-pg); an exam type row with this slug must not show up as a normal exam type. */
+    public const OWN_SECTIONS = ['ug-pg'];
+
     public function scopeActive($query)
     {
-        return $query->where('status', 1)->orderBy('position')->orderBy('id');
+        return $query->whereNotIn('slug', self::OWN_SECTIONS)->where('status', 1)->orderBy('position')->orderBy('id');
     }
 
     /** Layout (sidebar) used for this exam's pages. Exams added later get the generic exam sidebar. */

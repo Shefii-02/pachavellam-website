@@ -359,7 +359,7 @@ class AuthController extends Controller
                 $user->password = Hash::make($request->password);
             }
 
-            Log::info('Update Profile Request:', $request->all());
+            Log::info('Update Profile Request:', $request->except(['password', 'password_confirmation']));
 
             if ($request->hasFile('profile_image')) {
                 $image = $request->file('profile_image');
