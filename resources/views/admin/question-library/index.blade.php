@@ -187,7 +187,7 @@
                                 <td class="small"><a href="{{ $base }}?folder={{ $item->folder_id }}">{{ $item->folder?->name }}</a></td>
                                 <td class="small">{{ $item->categories->pluck('name')->take(3)->implode(', ') }}{{ $item->categories->count() > 3 ? ' +' . ($item->categories->count() - 3) : '' }}</td>
                                 <td>@foreach ($item->texts as $tx)<span class="badge bg-light text-dark border">{{ strtoupper($tx->lang) }}</span> @endforeach</td>
-                                <td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-url="{{ $base }}/questions/{{ $item->id }}/view" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a>@include('admin.question-library._view-body')</td>
+                                <td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-light mb-0" data-bs-toggle="modal" data-bs-target="#viewQuestionModal" data-url="{{ $base }}/questions/{{ $item->id }}/view" title="View"><i class="bi bi-eye"></i></button> <a href="{{ $base }}/questions/{{ $item->id }}/edit" class="btn btn-sm btn-light mb-0"><i class="bi bi-pencil"></i></a></td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="text-center text-muted py-4">No questions here yet. Use "Import questions" or "Add question".</td></tr>
