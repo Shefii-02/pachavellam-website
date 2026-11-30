@@ -147,8 +147,10 @@ class FrontviewController extends Controller
                 $list = Question_Paper::orderby('position')->where('name_slug',$title)->where('semester_name',$semester_name)->where('course_name',$course_name)->where('subject_name',$subject_name)->where('university_name',$university_name)->where('level_name',$category_name)->first();
 
             }
+            abort_if(!$list, 404);   // no paper with this address
             return view('ug-pg.question_paper_single_view',compact('list','section'));
         }
+        abort(404);
      }
 
    
@@ -254,6 +256,7 @@ class FrontviewController extends Controller
                         ->first();
 
         
+        abort_if(!$list, 404);
         return view('ug-pg.syllabus-single-view',compact('list','university','level_name','title','redirection'));
      
         
@@ -324,6 +327,7 @@ class FrontviewController extends Controller
                             ->where('course_name',$course)->where('semester_name',$semester)->where('subject_name',$subject)->where('name_slug',$single_view)->first();
                             
         $redirection = url('ug-pg/materials/'.$university_name.'/'.$level_name.'/'.$course.'/'.$semester.'/'.$subject);
+        abort_if(!$list, 404);
         return view('ug-pg.material_single-view',compact('list','university_name','level_name','course','title','redirection','semester','subject','single_view'));
     }
     
