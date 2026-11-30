@@ -4,16 +4,6 @@
 @php $title = "KPSC-Daily Exam List"; @endphp
 
 @section('content')
-  <div id="mobileB1">  
-          <!-- mobile-bottom-ads -->
-        <ins class="adsbygoogle"
-             style="display:inline-block;width:320px;height:50px"
-             data-ad-client="ca-pub-2428477024574809"
-             data-ad-slot="9817390780"></ins>
-        <script>
-             (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-    </div>
     <div class="preloader" id="preloader" style="display:none">
       <div class="spinner-grow text-secondary" role="status">
         <div class="sr-only">Loading...</div>
@@ -64,8 +54,8 @@
                    </form>
                     <div class="col-lg-12 mt-5 mb-5">
                         
-                      <!-- Ads -->
-                        {!! single_ads_show() !!}
+                        {{-- one small ad below the Next button, only when admin/ads has "Daily exam attend page" switched on; nothing is pinned over the questions --}}
+                        @include('partials.ad-slot', ['type' => 'web_banner', 'page' => 'exam_attend', 'compact' => true])
                     </div>
             
             
