@@ -151,6 +151,7 @@
                                         @if ($item->hasImages())<i class="bi bi-image text-info me-1" title="has pictures"></i>@endif
                                         {{ $item->plainQuestion(220) }}
                                     </div>
+                                    @if ($item->question_image)<div class="mb-2"><img src="{{ asset('storage/' . $item->question_image) }}" alt="" loading="lazy" style="max-height:70px;max-width:100%;border:1px solid #e5e7eb;border-radius:4px"></div>@endif
                                     <div class="small text-muted mt-auto">{{ $item->question_type !== 'single' ? $item->typeLabel() . ' · ' : '' }}Answer: {{ $item->answerLabel() }}{{ $item->difficulty ? ' · ' . ucfirst($item->difficulty) : '' }}</div>
                                     <div class="small mt-1"><i class="bi bi-folder me-1"></i><a href="{{ $base }}?folder={{ $item->folder_id }}">{{ $item->folder?->name }}</a></div>
                                     @if ($item->categories->isNotEmpty())<div class="small text-muted">{{ $item->categories->pluck('name')->take(3)->implode(', ') }}{{ $item->categories->count() > 3 ? ' +' . ($item->categories->count() - 3) : '' }}</div>@endif
@@ -180,6 +181,7 @@
                                         @if ($item->hasImages())<i class="bi bi-image text-info me-1" title="has pictures"></i>@endif
                                         {{ $item->plainQuestion(120) }}
                                     </div>
+                                    @if ($item->question_image)<div><img src="{{ asset('storage/' . $item->question_image) }}" alt="" loading="lazy" style="max-height:44px;border:1px solid #e5e7eb;border-radius:4px"></div>@endif
                                     <div class="small text-muted">{{ $item->question_type !== 'single' ? $item->typeLabel() . ' · ' : '' }}Answer: {{ $item->answerLabel() }}{{ $item->difficulty ? ' · ' . ucfirst($item->difficulty) : '' }}</div>
                                 </td>
                                 <td class="small"><a href="{{ $base }}?folder={{ $item->folder_id }}">{{ $item->folder?->name }}</a></td>

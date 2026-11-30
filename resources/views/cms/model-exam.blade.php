@@ -55,6 +55,10 @@
                                     <label class="form-label">Cutoff mark</label>
                                     <input class="form-control" type="number" step="0.01" min="0" name="cutoff_mark"  placeholder="optional">
                                 </div>
+                                <div class="col-md-3 mt-2">
+                                    <label class="form-label">Leaderboard</label>
+                                    <select class="form-select" name="leaderboard_mode"><option value="after_end">Show after the exam ends</option><option value="always">Always show (even before attending)</option></select>
+                                </div>
 
                                 <div class="col-md-3 mt-2">
                                     <label class="form-label">Instructions</label>

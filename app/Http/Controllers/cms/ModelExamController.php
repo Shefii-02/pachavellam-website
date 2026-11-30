@@ -67,6 +67,7 @@ class ModelExamController extends Controller
         $new_one->started_at =  date('Y-m-d H:i:s', strtotime($request->exam_started));
         $new_one->ended_at   =  date('Y-m-d H:i:s', strtotime($request->exam_ended));
         $new_one->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
+        if ($request->has('leaderboard_mode')) { $new_one->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
         $new_one->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
         $new_one->subject    = $request->subject ?? null;
         $new_one->examtitle  = $request->examtitle;
@@ -121,6 +122,7 @@ class ModelExamController extends Controller
         $new_one->started_at = date('Y-m-d H:i:s', strtotime($request->exam_started));
         $new_one->ended_at   = date('Y-m-d H:i:s', strtotime($request->exam_ended));
         $new_one->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
+        if ($request->has('leaderboard_mode')) { $new_one->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
         $new_one->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
         $new_one->examtitle  = $examtitle;
         $new_one->category   = $request->category;

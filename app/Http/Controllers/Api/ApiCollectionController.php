@@ -81,8 +81,12 @@ class ApiCollectionController extends Controller
     }
     public function DailyExamLeaderboard(Request $request)
     {
+        $exam = DailyExam::where('id', $request->exam_id)->first();
+        if ($exam && !$exam->leaderboardOpen()) {   // "show after the exam ends": nothing to list until then
+            return response()->json(['data' => [], 'leaderboard_open' => false, 'opens_at' => $exam->ended_at, 'status' => 200]);
+        }
         $exam_attended = DailyExamattempt::with('user')->where('exam_id', $request->exam_id)->where('attempt_no', 1)->get();
-        return response()->json(['data' => DailyExamLeaderboardResources::collection($exam_attended), 'status' => 200]);
+        return response()->json(['data' => DailyExamLeaderboardResources::collection($exam_attended), 'leaderboard_open' => true, 'status' => 200]);
     }
 
     public function ModelExams(Request $request)
@@ -108,6 +112,10 @@ class ApiCollectionController extends Controller
         $exm_details = DailyExam::where('id', $request->exam_id)->first();
         if ($exm_details) {
 
+            if (!$exm_details->leaderboardOpen()) {   // "show after the exam ends": nothing to list until then
+                return response()->json(['data' => [], 'leaderboard_open' => false, 'opens_at' => $exm_details->ended_at, 'status' => 200]);
+            }
+
             if ($exm_details->section == 'Daily Exam') {
                 // ->where('attend_ended_at','<=',$exm_details->ended_at)
                 $exam_attended = DailyExamattempt::with('user')->where('exam_id', $request->exam_id)->where('attempt_no', 1)->orderBy('total_mark', 'DESC')->orderBy('attend_ended_at', 'ASC')->get();
@@ -120,7 +128,7 @@ class ApiCollectionController extends Controller
                 return new ModelExamLeaderboardResources($item, $index + 1);
             });
 
-            return response()->json(['data' => $leaderboardResources, 'status' => 200]);
+            return response()->json(['data' => $leaderboardResources, 'leaderboard_open' => true, 'status' => 200]);
         }
     }
 

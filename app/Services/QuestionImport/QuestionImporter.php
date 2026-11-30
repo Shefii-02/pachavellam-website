@@ -355,17 +355,54 @@ class QuestionImporter
 
         $info = @getimagesizefromstring($bytes);
         $ext = $info ? (self::IMAGE_TYPES[$info[2]] ?? null) : null;
+        if (!$ext && ($png = $this->toPng($bytes))) {   // BMP, TIFF, EMF / WMF ...: kept as a PNG when the server can convert it
+            $bytes = $png;
+            $ext = 'png';
+        }
         if (!$ext) {
-            $this->warn($label, "The picture in the {$where} is not a JPG, PNG, GIF or WEBP image (Word equations and EMF / WMF drawings cannot be imported - paste them as a normal picture) and was left out.");
+            $this->warn($label, "The picture in the {$where} is not a JPG, PNG, GIF or WEBP image (Word equations and some EMF / WMF drawings cannot be imported - paste them as a normal picture) and was left out.");
             return null;
         }
 
         $path = 'question-library/' . $this->batch->exam->slug . '/' . $this->batch->id . '/' . Str::random(32) . '.' . $ext;
-        Storage::disk('public')->put($path, $bytes);
+        if (!Storage::disk('public')->put($path, $bytes)) {   // put() returns false (no exception) when the folder cannot be written
+            $this->warn($label, "The picture in the {$where} could not be saved on the server (check that storage/app/public is writable) and was left out.");
+            return null;
+        }
         $this->storedFiles[] = $path;
         $this->imagesStored++;
 
         return $path;
+    }
+
+    /** PNG bytes of a picture type the site cannot show directly (BMP, TIFF, EMF, WMF ...), or null when the server cannot convert it. */
+    private function toPng(string $bytes): ?string
+    {
+        try {
+            if (class_exists(\Imagick::class)) {
+                $im = new \Imagick();
+                $im->readImageBlob($bytes);
+                $im->setIteratorIndex(0);
+                $im->setImageBackgroundColor('white');
+                $im = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                $im->setImageFormat('png');
+                $out = $im->getImageBlob();
+                $im->clear();
+
+                return $out !== '' ? $out : null;
+            }
+            if (function_exists('imagecreatefromstring') && ($gd = @imagecreatefromstring($bytes))) {
+                ob_start();
+                imagepng($gd);
+                imagedestroy($gd);
+
+                return ob_get_clean() ?: null;
+            }
+        } catch (\Throwable $e) {
+            // not convertible: the caller reports the picture as left out
+        }
+
+        return null;
     }
 
     /** A question that was skipped does not keep the pictures that were already saved for it. */

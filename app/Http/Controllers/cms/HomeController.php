@@ -804,7 +804,7 @@ class HomeController extends Controller
         date_default_timezone_set('Asia/Kolkata');
         $examlist = DailyExam::where('exam_date',$date)
                                 ->where ('id',$id)
-                                ->where('ended_at', '<', Carbon::now()->format('Y-m-d H:i:s'))
+                                ->where(fn ($w) => $w->where('ended_at', '<', Carbon::now()->format('Y-m-d H:i:s'))->orWhere('leaderboard_mode', 'always'))   // "always show" opens it before the exam ends
                                 ->first() ?? abort(404);
          
         $list_attempt = ModelExamAttempt::where('exam_id',$examlist->id)

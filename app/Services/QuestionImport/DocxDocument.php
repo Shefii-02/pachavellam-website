@@ -192,11 +192,23 @@ class DocxDocument
             break;
         }
 
+        $this->runChildren($run, $align, $text, $images);
+    }
+
+    private function runChildren(DOMElement $run, ?string $align, string &$text, array &$images): void
+    {
         foreach ($run->childNodes as $child) {
             if (!$child instanceof DOMElement) {
                 continue;
             }
             switch ($child->localName) {
+                case 'AlternateContent':   // floating pictures / shapes: the modern copy is in Choice, Fallback repeats it
+                    foreach ($child->childNodes as $choice) {
+                        if ($choice instanceof DOMElement && $choice->localName === 'Choice') {
+                            $this->runChildren($choice, $align, $text, $images);
+                        }
+                    }
+                    break;
                 case 't':
                     $text .= $this->script($child->textContent, $align);
                     break;

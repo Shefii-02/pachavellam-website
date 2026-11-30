@@ -423,7 +423,9 @@ class PublicCatalogController extends Controller
     {
         $exam = \App\Models\DailyExam::where('section', '<>', 'Model Exam')->where('status', 1)->findOrFail($id);
         // an exam with a session (end time) shows its leaderboard only once the session is over
-        if ($exam->ended_at && \Illuminate\Support\Carbon::parse($exam->ended_at)->isFuture()) {
+        $open = $exam->leaderboard_mode === 'always';   // admin choice: anyone can view the board at any time
+        $running = $exam->ended_at && \Illuminate\Support\Carbon::parse($exam->ended_at)->isFuture();
+        if ($running && !$open) {
             return response()->json(['ended' => false, 'endsAt' => \Illuminate\Support\Carbon::parse($exam->ended_at)->format('d M Y, h:i a'), 'rows' => [], 'total' => 0, 'more' => false, 'me' => null, 'loggedIn' => (bool) auth()->user()]);
         }
         $per = 25;
@@ -451,7 +453,9 @@ class PublicCatalogController extends Controller
 
         // after the session: someone who did not finish inside it is told so (no first attempt completed before the end time)
         $notice = null;
-        if ($user && !$base()->where('kpsc_daily_exams_attempt.user_id', $user->id)->exists()) {
+        if ($user && $running) {
+            $notice = $base()->where('kpsc_daily_exams_attempt.user_id', $user->id)->exists() ? null : 'You have not completed this exam yet, so you are not on the leaderboard.';
+        } elseif ($user && !$base()->where('kpsc_daily_exams_attempt.user_id', $user->id)->exists()) {
             $notice = \App\Models\DailyExamattempt::where('user_id', $user->id)->where('exam_id', $exam->id)->exists()
                 ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.'
                 : 'You did not attend this exam, so you are not on the leaderboard.';
@@ -477,7 +481,9 @@ class PublicCatalogController extends Controller
     {
         $exam = \App\Models\CourseExam::where('status', 'published')->findOrFail($id);
         $user = auth()->user();
-        if ($exam->end_at && $exam->end_at->isFuture()) {
+        $open = $exam->leaderboard_mode === 'always';   // admin choice: anyone can view the board at any time
+        $running = $exam->end_at && $exam->end_at->isFuture();
+        if ($running && !$open) {
             return response()->json(['ended' => false, 'endsAt' => $exam->end_at->format('d M Y, h:i a'), 'rows' => [], 'total' => 0, 'more' => false, 'me' => null, 'loggedIn' => (bool) $user]);
         }
         $per = 25;
@@ -501,7 +507,9 @@ class PublicCatalogController extends Controller
             }
         }
         $notice = null;
-        if ($user && $exam->end_at && !$base()->where('user_id', $user->id)->exists()) {
+        if ($user && $running) {
+            $notice = $base()->where('user_id', $user->id)->exists() ? null : 'You have not completed this exam yet, so you are not on the leaderboard.';
+        } elseif ($user && $exam->end_at && !$base()->where('user_id', $user->id)->exists()) {
             $notice = \App\Models\CourseExamAttempt::where('user_id', $user->id)->where('course_exam_id', $exam->id)->exists()
                 ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.'
                 : 'You did not attend this exam, so you are not on the leaderboard.';
@@ -514,7 +522,7 @@ class PublicCatalogController extends Controller
     public function omrLeaderboard(Request $request, $id)
     {
         $exam = \App\Models\DailyExam::where('section', 'Model Exam')->where('status', 1)->findOrFail($id);
-        if (!$exam->ended_at || !\Illuminate\Support\Carbon::parse($exam->ended_at)->isPast()) {
+        if ($exam->leaderboard_mode !== 'always' && (!$exam->ended_at || !\Illuminate\Support\Carbon::parse($exam->ended_at)->isPast())) {
             return response()->json(['ended' => false, 'rows' => [], 'total' => 0, 'more' => false, 'me' => null]);
         }
         $per = 25;

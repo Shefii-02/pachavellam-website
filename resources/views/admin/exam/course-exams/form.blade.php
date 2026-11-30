@@ -107,6 +107,14 @@
                     <div class="form-text">Smallest shows first, here and on the exams page.</div>
                 </div>
                 <div class="col-md-3">
+                    <label class="form-label">Leaderboard</label>
+                    @php($lbMode = old('leaderboard_mode', $editing ? ($item->leaderboard_mode ?? 'after_end') : 'after_end'))
+                    <select class="form-select" name="leaderboard_mode">
+                        <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends</option>
+                        <option value="always" @selected($lbMode === 'always')>Always show (even before attending)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
                     <label class="form-label">Free access</label>
                     <div class="form-check form-switch mt-2">
                         <input class="form-check-input" type="checkbox" role="switch" name="free_access" id="free_access" value="1" @checked(old('free_access', $editing ? $item->free_access : false))>

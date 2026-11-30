@@ -133,13 +133,14 @@
                 <li>Read the instructions and tick that you understood them, then press <b>Start exam</b>.</li>
                 <li>Open the <b>Question paper</b> tab and mark your answers on the OMR sheet. Use the optional timer to see how long you take.</li>
                 <li>Open the <b>Answer key</b> tab, count your correct and wrong answers and calculate your mark (1 mark for a correct answer, 1/3 mark deducted for a wrong one).</li>
-                <li>Open the <b>Upload marks</b> tab and save your counts. The leaderboard opens when the exam ends.</li>
+                <li>Open the <b>Upload marks</b> tab and save your counts. {{ $examdetails->leaderboard_mode === 'always' ? 'The leaderboard is open to everyone.' : 'The leaderboard opens when the exam ends.' }}</li>
             </ol>
             <h5>Why time yourself?</h5>
             <p>The Kerala PSC written test is a race against the clock. Recording the time you take on each model exam shows whether you are getting faster, and comparing it with the average time of other students tells you where you need more speed practice.</p>
             @if ($timing['avg'])<p class="mb-0">Average time taken so far: <b>{{ floor($timing['avg'] / 60) }} min {{ $timing['avg'] % 60 }} s</b> ({{ $timing['count'] }} students).</p>@endif
         </div>
-        @unless (View::hasSection('no_ads')){!! single_ads_show() !!}@endunless
+        {{-- one small ad at the end of the page (admin/ads: "Exam instructions page"); never over the question paper or the upload form --}}
+        @include('partials.ad-slot', ['type' => 'web_banner', 'page' => 'exam_intro', 'compact' => true])
     </div></div></div>
     @include('kpsc.partials.exam-report', ['examId' => $examdetails->id])
 @endsection

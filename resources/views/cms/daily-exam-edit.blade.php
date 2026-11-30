@@ -54,6 +54,10 @@
                                     <input class="form-control" type="number" step="0.01" min="0" name="cutoff_mark" value="{{ $exam_detail->cutoff_mark }}" placeholder="optional">
                                 </div>
                                 <div class="col-md-3 mt-2">
+                                    <label class="form-label">Leaderboard</label>
+                                    <select class="form-select" name="leaderboard_mode"><option value="after_end">Show after the exam ends</option><option value="always" {{ $exam_detail->leaderboard_mode === 'always' ? 'selected' : '' }}>Always show (even before attending)</option></select>
+                                </div>
+                                <div class="col-md-3 mt-2">
                                     <label class="form-label">Duration (minutes)</label>
                                     <input class="form-control" type="number" min="1" max="600" name="duration_min" value="{{ $exam_detail->duration_min }}" placeholder="optional">
                                 </div>

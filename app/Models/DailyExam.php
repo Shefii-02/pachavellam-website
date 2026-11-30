@@ -15,12 +15,18 @@ class DailyExam extends Model
     protected $table = 'kpsc_daily_exams';
 
     /** What admin code may mass-assign (the season, access, cutoff, duration and instruction settings); everything else is set field by field. */
-    protected $fillable = ['series_season_id', 'free_access', 'status', 'cutoff_mark', 'duration_min', 'instruction_id', 'sort_no'];
+    protected $fillable = ['series_season_id', 'free_access', 'status', 'cutoff_mark', 'leaderboard_mode', 'duration_min', 'instruction_id', 'sort_no'];
 
     /** False until the exam's start time: the question paper, answer key, questions and marks stay closed. No start time = always open. */
     public function hasStarted(): bool
     {
         return !$this->started_at || !\Illuminate\Support\Carbon::parse($this->started_at)->isFuture();
+    }
+
+    /** Whether the leaderboard may be shown now: the admin chose "always show", or the exam has no end time, or it has ended. */
+    public function leaderboardOpen(): bool
+    {
+        return $this->leaderboard_mode === 'always' || !$this->ended_at || !\Illuminate\Support\Carbon::parse($this->ended_at)->isFuture();
     }
 
     public function startIso(): ?string

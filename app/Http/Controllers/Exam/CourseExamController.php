@@ -410,6 +410,7 @@ class CourseExamController extends Controller
             'season_id' => $this->seasonId($request),
             'is_paid' => $request->access === 'paid',
             'free_access' => $request->boolean('free_access'),
+            'leaderboard_mode' => $request->input('leaderboard_mode', $item->leaderboard_mode ?? 'after_end') === 'always' ? 'always' : 'after_end',
             'sort_no' => $request->filled('sort_no') ? max(0, (int) $request->sort_no) : null,
         ];
         // exam instructions are picked from the saved templates (admin/kpsc/exam-instructions). Left out of the form (a sectioned exam) or "keep current" = untouched.
