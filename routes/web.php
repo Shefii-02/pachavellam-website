@@ -79,13 +79,6 @@ Route::get("sign-in", function () {
     if (\auth()->check()) {
         return redirect('/');
     }
-    return view("kpsc.sample-login-page");
-})->name('sign-in');
-
-Route::get("sign-in", function () {
-    if (\auth()->check()) {
-        return redirect('/');
-    }
     // never cached: an old copy of the page carries an old CSRF token (in-app browsers of Instagram / WhatsApp keep pages)
     return response()->view("kpsc.sample-login-page")->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')->header('Pragma', 'no-cache');
 })->name('login');

@@ -863,7 +863,7 @@ class HomeController extends Controller
             //   }
             }
             else{
-                return redirect()->route('sign-in')->with('message', 'Wrong password or this account not approved yet.');
+                return redirect('sign-in')->with('message', 'Wrong password or this account not approved yet.');
 
 
             }
