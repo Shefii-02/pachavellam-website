@@ -119,14 +119,33 @@ class DocxDocument
         return $tables;
     }
 
+    /** A table inside a table cell (a data table in a question) is kept as lines that start with this mark, cells split by TABLE_CELL. */
+    public const TABLE_ROW = "\u{241E}";
+    public const TABLE_CELL = "\u{241F}";
+
     private function cell(DOMElement $tc): array
     {
         $lines = [];
         $images = [];
-        foreach ($this->xp->query('./w:p', $tc) as $p) {
-            [$text, $imgs] = $this->paragraph($p);
-            $lines[] = $text;
-            $images = array_merge($images, $imgs);
+        foreach ($tc->childNodes as $child) {
+            if (!$child instanceof DOMElement || $child->namespaceURI !== self::NS_W) {
+                continue;
+            }
+            if ($child->localName === 'p') {
+                [$text, $imgs] = $this->paragraph($child);
+                $lines[] = $text;
+                $images = array_merge($images, $imgs);
+            } elseif ($child->localName === 'tbl') {
+                foreach ($this->xp->query('./w:tr', $child) as $tr) {
+                    $texts = [];
+                    foreach ($this->xp->query('./w:tc', $tr) as $inner) {
+                        $c = $this->cell($inner);
+                        $texts[] = trim(preg_replace('/\s+/u', ' ', str_replace(self::TABLE_ROW, '', $c['text'])));
+                        $images = array_merge($images, $c['images']);
+                    }
+                    $lines[] = self::TABLE_ROW . implode(self::TABLE_CELL, $texts);
+                }
+            }
         }
 
         return ['text' => $this->tidy(implode("\n", $lines)), 'images' => array_values(array_unique($images))];

@@ -79,8 +79,9 @@ class QuestionImporter
                     continue;
                 }
 
+                $rich = $this->hasTable($q['texts']);
                 $question = LibraryQuestion::create([
-                    'exam_id' => $exam->id, 'folder_id' => $folder->id, 'correct_option' => $q['correct'],
+                    'exam_id' => $exam->id, 'folder_id' => $folder->id, 'correct_option' => $q['correct'], 'is_rich' => $rich,
                     'question_image' => $q['images']['question'] ?? null,
                     'option_images' => array_filter([1 => $q['images']['option_1'] ?? null, 2 => $q['images']['option_2'] ?? null, 3 => $q['images']['option_3'] ?? null, 4 => $q['images']['option_4'] ?? null]) ?: null,
                     'explanation_image' => $q['images']['explanation'] ?? null,
@@ -89,6 +90,11 @@ class QuestionImporter
                 ]);
 
                 foreach ($q['texts'] as $lang => $t) {
+                    if ($rich) {   // a question with a table is saved as formatted text, every part escaped
+                        $t['question'] = $this->html($t['question']);
+                        $t['explanation'] = $this->html($t['explanation']);
+                        $t['options'] = array_map(fn ($o) => $this->html((string) $o), $t['options']);
+                    }
                     $question->texts()->create([
                         'lang' => $lang, 'question' => $t['question'] !== '' ? $t['question'] : null,
                         'option_1' => $t['options'][1] ?: null, 'option_2' => $t['options'][2] ?: null,
@@ -323,6 +329,55 @@ class QuestionImporter
             in_array($v, ['hard', 'h', 'difficult'], true) => 'hard',
             default => null,
         };
+    }
+
+    /** Did a Word table come inside this question's text (see DocxDocument::TABLE_ROW)? */
+    private function hasTable(array $texts): bool
+    {
+        foreach ($texts as $t) {
+            if (str_contains(json_encode([$t['question'], $t['explanation'], $t['options']]), trim(json_encode(DocxDocument::TABLE_ROW), '"'))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Plain text with table rows -> safe html: paragraphs, line breaks and real <table>s. */
+    private function html(string $text): string
+    {
+        $out = '';
+        $rows = [];
+        $flush = function () use (&$out, &$rows) {
+            if ($rows) {
+                $out .= '<table>' . implode('', array_map(fn ($r) => '<tr>' . implode('', array_map(fn ($c) => '<td>' . e($c) . '</td>', $r)) . '</tr>', $rows)) . '</table>';
+                $rows = [];
+            }
+        };
+        $para = [];
+        $endPara = function () use (&$out, &$para) {
+            if ($para) {
+                $out .= '<p>' . implode('<br>', array_map('e', $para)) . '</p>';
+                $para = [];
+            }
+        };
+        foreach (preg_split('/\n/u', $text) as $line) {
+            if (str_starts_with($line, DocxDocument::TABLE_ROW)) {
+                $endPara();
+                $rows[] = explode(DocxDocument::TABLE_CELL, substr($line, strlen(DocxDocument::TABLE_ROW)));
+            } else {
+                $flush();
+                if (trim($line) === '') {
+                    $endPara();
+                } else {
+                    $para[] = $line;
+                }
+            }
+        }
+        $flush();
+        $endPara();
+
+        return $out;
     }
 
     private function clean(?string $text): string
