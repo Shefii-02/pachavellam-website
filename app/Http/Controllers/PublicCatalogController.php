@@ -419,6 +419,33 @@ class PublicCatalogController extends Controller
     }
 
     /** The leaderboard drawer of a daily exam: first attempts finished inside the exam window, 25 per page, plus the signed-in student's own rank. */
+    /**
+     * Narrows a leaderboard query to the rows that rank ahead of $best, for the sort order given as [column, 'asc'|'desc', best's value].
+     * A NULL value sorts first when ascending and last when descending (MySQL); comparing with NULL would throw, so it is handled here.
+     */
+    private function rankAhead($query, array $order)
+    {
+        $ahead = function ($q, array $order) use (&$ahead) {
+            [[$col, $dir, $v]] = $order;
+            $rest = array_slice($order, 1);
+            // strictly before
+            if ($dir === 'asc') {
+                $v === null ? $q->whereRaw('1 = 0') : $q->where(fn ($w) => $w->whereNull($col)->orWhere($col, '<', $v));
+            } else {
+                $v === null ? $q->whereNotNull($col) : $q->where($col, '>', $v);
+            }
+            // same value: the next column decides
+            if ($rest) {
+                $q->orWhere(function ($w) use ($col, $v, $rest, &$ahead) {
+                    $v === null ? $w->whereNull($col) : $w->where($col, $v);
+                    $w->where(fn ($x) => $ahead($x, $rest));
+                });
+            }
+        };
+
+        return $query->where(fn ($q) => $ahead($q, $order));
+    }
+
     public function dailyLeaderboard(Request $request, $id)
     {
         $exam = \App\Models\DailyExam::where('section', '<>', 'Model Exam')->where('status', 1)->findOrFail($id);
@@ -444,9 +471,7 @@ class PublicCatalogController extends Controller
         if ($user) {
             $best = $order($base())->where('kpsc_daily_exams_attempt.user_id', $user->id)->select('kpsc_daily_exams_attempt.*')->first();
             if ($best) {
-                $rank = $base()->where(fn ($q) => $q->where('kpsc_daily_exams_attempt.total_mark', '>', $best->total_mark)
-                    ->orWhere(fn ($w) => $w->where('kpsc_daily_exams_attempt.total_mark', $best->total_mark)->where(fn ($x) => $x->where('kpsc_daily_exams_attempt.attempt_time', '<', $best->attempt_time)
-                        ->orWhere(fn ($y) => $y->where('kpsc_daily_exams_attempt.attempt_time', $best->attempt_time)->where('kpsc_daily_exams_attempt.id', '<', $best->id)))))->count() + 1;
+                $rank = $this->rankAhead($base(), [['kpsc_daily_exams_attempt.total_mark', 'desc', $best->total_mark], ['kpsc_daily_exams_attempt.attempt_time', 'asc', $best->attempt_time], ['kpsc_daily_exams_attempt.id', 'asc', $best->id]])->count() + 1;
                 $me = ['rank' => $rank, 'name' => $user->name ?: 'You', 'mark' => round((float) $best->total_mark, 2), 'right' => (int) $best->right, 'wrong' => (int) $best->wrong, 'below' => false];
             }
         }
@@ -500,9 +525,7 @@ class PublicCatalogController extends Controller
         if ($user) {
             $best = $order($base())->where('user_id', $user->id)->first();
             if ($best) {
-                $rank = $base()->where(fn ($q) => $q->where('score', '>', $best->score)
-                    ->orWhere(fn ($w) => $w->where('score', $best->score)->where(fn ($x) => $x->where('time_used', '<', $best->time_used)
-                        ->orWhere(fn ($y) => $y->where('time_used', $best->time_used)->where('id', '<', $best->id)))))->count() + 1;
+                $rank = $this->rankAhead($base(), [['score', 'desc', $best->score], ['time_used', 'asc', $best->time_used], ['id', 'asc', $best->id]])->count() + 1;
                 $me = ['rank' => $rank, 'name' => $user->name ?: 'You', 'mark' => round((float) $best->score, 2), 'right' => (int) $best->correct, 'wrong' => (int) $best->wrong, 'below' => false];
             }
         }
@@ -539,8 +562,7 @@ class PublicCatalogController extends Controller
         if ($user) {
             $best = $base()->where('user_id', $user->id)->orderByDesc('total_mark')->orderBy('created_at')->orderBy('id')->first();
             if ($best) {
-                $rank = $base()->where(fn ($q) => $q->where('total_mark', '>', $best->total_mark)
-                    ->orWhere(fn ($w) => $w->where('total_mark', $best->total_mark)->where(fn ($x) => $x->where('created_at', '<', $best->created_at)->orWhere(fn ($y) => $y->where('created_at', $best->created_at)->where('id', '<', $best->id)))))->count() + 1;
+                $rank = $this->rankAhead($base(), [['total_mark', 'desc', $best->total_mark], ['created_at', 'asc', $best->created_at], ['id', 'asc', $best->id]])->count() + 1;
                 $me = ['rank' => $rank, 'name' => $best->full_name ?: 'You', 'mark' => round((float) $best->total_mark, 2), 'right' => (int) $best->right_answer, 'wrong' => (int) $best->wrong_answer,
                     'below' => $exam->cutoff_mark !== null && (float) $best->total_mark < (float) $exam->cutoff_mark];
             }
