@@ -74,7 +74,8 @@
                 <tr data-type="course" data-id="{{ $e->id }}">
                     <td class="pv-drag" title="Drag to change the order">⠿</td>
                     <td><input type="checkbox" class="form-check-input bulk-cb" data-type="course" value="{{ $e->id }}"></td>
-                    <td><a href="{{ $builder }}/{{ $e->id }}" class="fw-semibold">{{ $e->title }}</a><div class="small text-muted">{{ $e->sections_count }} section(s) · {{ $e->links_count }} question(s) @if ($e->deleted_links_count) <span class="text-danger">({{ $e->deleted_links_count }} deleted)</span>@endif@if ($e->sort_no !== null) · sort no. {{ $e->sort_no }}@endif</div></td>
+                    <td><a href="{{ $builder }}/{{ $e->id }}" class="fw-semibold">{{ $e->title }}</a><div class="small text-muted">{{ $e->sections_count }} section(s) · {{ $e->links_count }} question(s)@if ($e->deleted_links_count) <span class="text-danger">({{ $e->deleted_links_count }} deleted)</span>@endif
+                        @if ($e->sort_no !== null) · sort no. {{ $e->sort_no }}@endif</div></td>
                     <td class="small">{{ $e->start_at ? $e->start_at->format('d M Y') : ($e->entry_date ? \Illuminate\Support\Carbon::parse($e->entry_date)->format('d M Y') : '-') }}</td>
                     <td class="small text-nowrap">@if ($e->start_at || $e->end_at){{ $e->start_at?->format('d M, h:i a') ?? '…' }}<br>{{ $e->end_at?->format('d M, h:i a') ?? '…' }}@else - @endif</td>
                     <td class="text-center"><b>{{ (int) ($courseAttempts[$e->id] ?? 0) }}</b></td>
