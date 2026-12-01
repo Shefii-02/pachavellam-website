@@ -4,7 +4,9 @@
     [$stLabel, $stColor] = \App\Models\CourseExam::STATUSES[$item->status];
     $multi = $sections->count() > 1;
     $here = url()->current();
-    $total = $sections->sum(fn ($s) => $s->links->count());
+    $live = fn ($s) => $s->links->filter(fn ($l) => $l->question && ! $l->question->trashed());
+    $total = $sections->sum(fn ($s) => $live($s)->count());
+    $gone = $sections->sum(fn ($s) => $s->links->count()) - $total;   // linked questions that were deleted from the library
     $duration = $item->computedDuration();
 @endphp
 @include('admin.question-library._alerts')
@@ -42,11 +44,20 @@
 
         @if ($isCa && $item->entry_date)<div class="small mt-1"><i class="bi bi-calendar-event me-1"></i>{{ $item->entry_date->format('l, d M Y') }}</div>@endif
         <div class="row g-3 mt-1 text-center">
-            @foreach ([['Questions', $total], ['Sections', $sections->count()], ['Time', $duration ? $duration . ' min' : '—'], ['Avg / question', $item->averageSeconds() ? $item->averageSeconds() . ' sec' : '—'], ['Total mark', rtrim(rtrim(number_format($item->computedTotalMark(), 2), '0'), '.')], ['Marks', '+' . $item->right_mark . ' / −' . $item->negative_mark]] as [$k, $val])
+            @foreach ([['Questions', $total . ($gone ? ' · ' . $gone . ' deleted' : '')], ['Sections', $sections->count()], ['Time', $duration ? $duration . ' min' : '—'], ['Avg / question', $item->averageSeconds() ? $item->averageSeconds() . ' sec' : '—'], ['Total mark', rtrim(rtrim(number_format($item->computedTotalMark(), 2), '0'), '.')], ['Marks', '+' . $item->right_mark . ' / −' . $item->negative_mark]] as [$k, $val])
                 <div class="col-4 col-md-2"><div class="border rounded py-2"><div class="small text-muted">{{ $k }}</div><div class="fw-semibold">{{ $val }}</div></div></div>
             @endforeach
         </div>
 
+        @if ($gone)
+            <div class="alert alert-danger py-2 mt-3 mb-0 small d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><strong>{{ $gone }} question(s)</strong> in this exam were deleted from the question library, so students do not get them. Restore them, delete them for good, or take them out of the exam (listed below in red).</span>
+                @if ($canEdit)
+                    <form action="{{ $manageUrl }}/{{ $item->id }}/deleted-questions" method="POST" onsubmit="return confirm('Take all {{ $gone }} deleted question(s) out of this exam? They stay in the Trash.')">@csrf @method('DELETE')
+                        <button class="btn btn-sm btn-outline-danger mb-0">Remove all deleted from this exam</button></form>
+                @endif
+            </div>
+        @endif
         @if ($item->status === 'draft' && $total === 0 && !$isCa)
             <div class="alert alert-info py-2 mt-3 mb-0 small"><strong>Step 2:</strong> the sections are ready. Add questions to {{ $multi ? 'each section below' : 'the exam' }} (write them or take them from the question library), then publish.</div>
         @elseif ($item->status !== 'published' && $problems)
@@ -81,7 +92,7 @@
         <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <strong>{{ $multi ? ($section->title ?: 'Section ' . ($si + 1)) : 'Questions' }}</strong>
-                <span class="small text-muted ms-2">{{ $section->links->count() }} question(s)
+                <span class="small text-muted ms-2">{{ $live($section)->count() }} question(s)@if ($section->links->count() > $live($section)->count()) · <span class="text-danger">{{ $section->links->count() - $live($section)->count() }} deleted</span>@endif
                     @if ($multi) · {{ $section->duration_minutes ? $section->duration_minutes . ' min' : 'no time limit' }} @endif
                     · +{{ $rm }} / −{{ $nm }}</span>
                 @if ($multi && ($section->instruction || $section->instruction_pdf))
@@ -100,7 +111,7 @@
             @forelse ($section->links as $li => $link)
                 @php $q = $link->question; @endphp
                 <div class="list-group-item bg-transparent d-flex gap-3 align-items-start">
-                    <div class="text-muted" style="width:28px">{{ $li + 1 }}.</div>
+                    <div class="text-muted" style="width:28px">{{ ($q && ! $q->trashed()) ? ($live($section)->values()->search(fn ($l) => $l->id === $link->id) + 1) . '.' : '–' }}</div>
                     @if (! $q || $q->trashed())
                         <div class="flex-grow-1">
                             <div class="text-danger"><i class="bi bi-trash me-1"></i>{{ $q ? $q->plainQuestion(200) : 'This question was removed from the library for good.' }}</div>
@@ -112,8 +123,12 @@
                                     <form action="{{ url('admin/trash/questions/' . $q->id . '/restore') }}" method="POST" class="d-inline">@csrf
                                         <button class="btn btn-sm btn-success mb-0"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button></form>
                                 @endif
-                                <form action="{{ $manageUrl }}/{{ $item->id }}/questions/{{ $link->id }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this question from the exam?')">@csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger mb-0"><i class="bi bi-x-lg"></i></button></form>
+                                @if ($q)
+                                    <form action="{{ url('admin/trash/questions/' . $q->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this question for good? It is removed from every exam and cannot be restored.')">@csrf @method('DELETE')
+                                        <button class="btn btn-sm btn-danger mb-0" title="Delete permanently"><i class="bi bi-trash3 me-1"></i>Delete permanently</button></form>
+                                @endif
+                                <form action="{{ $manageUrl }}/{{ $item->id }}/questions/{{ $link->id }}" method="POST" class="d-inline" onsubmit="return confirm('Take this question out of the exam?')">@csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger mb-0" title="Remove from this exam"><i class="bi bi-x-lg"></i></button></form>
                             </div>
                         @endif
                     @else

@@ -155,7 +155,7 @@ class ExamSeriesController extends Controller
         $builder = CourseWorkspace::featureUrl($course, $feature);
 
         $courseExams = CourseExam::where('course_id', $course->id)->where('feature_id', $feature->id)->where('season_id', $season->id)
-            ->withCount('links', 'sections')->orderBy('position')->orderByDesc('id')->get();
+            ->withCount(['links' => fn ($q) => $q->whereHas('question'), 'links as deleted_links_count' => fn ($q) => $q->whereDoesntHave('question'), 'sections'])->orderBy('position')->orderByDesc('id')->get();
 
         // the old KPSC daily / OMR / CA exams can sit in a season too
         $section = self::LEGACY[$kind] ?? null;

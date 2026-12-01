@@ -446,7 +446,7 @@ class AppCatalogController extends Controller
         $user = auth()->user();
         $owned = $user && \App\Models\CourseAdmission::where('user_id', $user->id)->where('course_id', $c->id)->where('status', 'active')->get()->contains(fn ($a) => $a->grantsAccess());
         $engine = app(\App\Services\TestEngine::class);
-        $tests = \App\Models\CourseExam::with('feature:id,name')->withCount('links')->where('course_id', $c->id)->where('status', 'published')->orderBy('position')->orderBy('id')->get()
+        $tests = \App\Models\CourseExam::with('feature:id,name')->withCount(['links' => fn ($q) => $q->whereHas('question')])->where('course_id', $c->id)->where('status', 'published')->orderBy('position')->orderBy('id')->get()
             ->filter(fn ($t) => $t->links_count > 0)->each(fn ($t) => $t->free = $engine->access($user, $t)['state'] === 'free');
         $list = fn ($v) => collect(is_array($v) ? $v : (json_decode((string) $v, true) ?: []))->map(fn ($x) => is_array($x) ? ($x['text'] ?? $x['title'] ?? '') : (string) $x)->filter()->values();
         $off = $c->price > 0 && !$c->isFree() ? max(0, (int) round((1 - $c->effectivePrice() / $c->price) * 100)) : 0;

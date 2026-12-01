@@ -198,7 +198,7 @@ class TestController extends Controller
         $attempts = CourseExamAttempt::where('user_id', $user->id)->orderByDesc('id')->get()->groupBy('course_exam_id');
         $interest = $user->examInterests()->pluck('competitive_exams.id')->all();
         // tests of the chosen exam type; with none chosen, of the student's exams (plus any test they already took)
-        $tests = CourseExam::with('course:id,slug,title,price,discount_price,course_type', 'feature:id,name')->withCount('links')->where('status', 'published')
+        $tests = CourseExam::with('course:id,slug,title,price,discount_price,course_type', 'feature:id,name')->withCount(['links' => fn ($q) => $q->whereHas('question')])->where('status', 'published')
             ->where(fn ($q) => $q->whereNull('start_at')->orWhere('start_at', '<=', now()->addDays(15)))
             ->when($examType, fn ($q) => $q->where('exam_id', $examType->id))
             ->when(!$examType && $interest, fn ($q) => $q->where(fn ($w) => $w->whereIn('exam_id', $interest)->orWhereIn('id', $attempts->keys()->all())))

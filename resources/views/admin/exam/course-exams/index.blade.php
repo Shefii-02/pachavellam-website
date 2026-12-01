@@ -31,7 +31,7 @@
                     <td><a href="{{ $manageUrl }}/{{ $e->id }}" class="fw-semibold">{{ $e->title }}</a>@if (($seasons ?? collect())->count() && $e->season_id)<div class="small text-muted">{{ optional($seasons->firstWhere('id', $e->season_id))->title }}</div>@endif</td>
                     <td class="small">{{ \App\Models\CourseExam::MODES[$e->mode] ?? $e->mode }}</td>
                     <td class="text-end">{{ $e->sections_count }}</td>
-                    <td class="text-end">{{ $e->links_count }}</td>
+                    <td class="text-end">{{ $e->links_count }}@if ($e->deleted_links_count)<div class="small text-danger">{{ $e->deleted_links_count }} deleted</div>@endif</td>
                     <td class="small">{{ $e->computedDuration() ? $e->computedDuration() . ' min' : '—' }}</td>
                     <td>{!! $e->is_paid ? '<span class="badge bg-warning text-dark">Paid</span>' : '<span class="badge bg-light text-dark border">Free</span>' !!}</td>
                     <td class="small text-nowrap">{{ $e->start_at?->format('d M Y') ?? '—' }} → {{ $e->end_at?->format('d M Y') ?? '—' }}</td>

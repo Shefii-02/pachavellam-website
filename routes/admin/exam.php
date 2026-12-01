@@ -50,6 +50,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['admin.area']], function () 
             Route::get('{id}/library', 'Exam\CourseExamController@library');
             Route::post('{id}/questions', 'Exam\CourseExamController@addQuestions');
             Route::delete('{id}/questions/{link}', 'Exam\CourseExamController@removeQuestion');
+            Route::delete('{id}/deleted-questions', 'Exam\CourseExamController@removeDeleted');
             Route::post('{id}/questions/{link}/move', 'Exam\CourseExamController@moveQuestion');
         };
         $seriesExamWhere = ['season' => '[0-9]+', 'id' => '[0-9]+', 'link' => '[0-9]+', 'kind' => 'daily|omr|ca|gk|special'];
@@ -95,6 +96,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['admin.area']], function () 
                 Route::get('{id}/library', 'Exam\CourseExamController@library');
                 Route::post('{id}/questions', 'Exam\CourseExamController@addQuestions');
                 Route::delete('{id}/questions/{link}', 'Exam\CourseExamController@removeQuestion');
+                Route::delete('{id}/deleted-questions', 'Exam\CourseExamController@removeDeleted');
                 Route::post('{id}/questions/{link}/move', 'Exam\CourseExamController@moveQuestion');
             });
             Route::get('courses/{course}/related/{feature}', 'Exam\CourseItemController@show')->whereNumber('course');

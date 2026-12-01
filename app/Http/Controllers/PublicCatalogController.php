@@ -25,7 +25,7 @@ class PublicCatalogController extends Controller
 
         // the course's tests, grouped by kind ("What you'll get"); free ones can be taken before buying
         $engine = app(\App\Services\TestEngine::class);
-        $tests = \App\Models\CourseExam::with('feature:id,name', 'course:id,price,discount_price,course_type')->withCount('links')->where('course_id', $course->id)->where('status', 'published')
+        $tests = \App\Models\CourseExam::with('feature:id,name', 'course:id,price,discount_price,course_type')->withCount(['links' => fn ($q) => $q->whereHas('question')])->where('course_id', $course->id)->where('status', 'published')
             ->orderBy('position')->orderBy('id')->get()->filter(fn ($t) => $t->links_count > 0)
             ->each(fn ($t) => $t->free = $engine->access(null, $t)['state'] === 'free');
         $groups = $tests->groupBy(fn ($t) => $t->feature->name ?? 'Tests');

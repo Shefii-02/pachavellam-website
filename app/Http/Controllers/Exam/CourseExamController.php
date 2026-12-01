@@ -40,7 +40,7 @@ class CourseExamController extends Controller
         $exams = CourseExam::where('course_id', $course->id)->where('feature_id', $feature->id)
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
             ->when($request->filled('season'), fn ($q) => $request->season === 'none' ? $q->whereNull('season_id') : $q->where('season_id', (int) $request->season))
-            ->withCount('links', 'sections')
+            ->withCount(['links' => fn ($q) => $q->whereHas('question'), 'links as deleted_links_count' => fn ($q) => $q->whereDoesntHave('question'), 'sections'])
             ->orderBy('position')->orderByDesc('id')->get();
 
         return view('admin.exam.course-exams.index', $this->data($request, $course, $feature) + ['exams' => $exams, 'seasons' => $this->seasonsFor($course, $feature), 'season' => $request->filled('season') && $request->season !== 'none' ? \App\Models\ExamSeason::find($request->season) : null]);
@@ -252,6 +252,17 @@ class CourseExamController extends Controller
         CourseExamQuestion::where('course_exam_id', $item->id)->where('id', $linkId)->delete();   // stays in the library
 
         return back()->with('success', 'Question removed from the exam (it is still in the question library).');
+    }
+
+    /** Takes the questions that were deleted from the library out of this exam (they stay in the Trash). */
+    public function removeDeleted(Request $request, $examSlug, $courseId, $featureSlug, $id)
+    {
+        [$course, $feature] = $this->resolve($request, $examSlug, $courseId, $featureSlug, true);
+        $item = $this->find($course, $feature, $id);
+
+        $n = CourseExamQuestion::where('course_exam_id', $item->id)->whereDoesntHave('question')->delete();
+
+        return back()->with('success', $n . ' deleted question(s) removed from the exam.');
     }
 
     /** Move a question one place up or down inside its section. */

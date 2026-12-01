@@ -125,7 +125,7 @@ class CourseExam extends Model
 
     public function questionCount(): int
     {
-        return $this->links_count ?? $this->links()->count();
+        return $this->links_count ?? $this->links()->whereHas('question')->count();   // questions deleted from the library do not count
     }
 
     /** Marks a section awards / takes away for one question. */
@@ -183,7 +183,7 @@ class CourseExam extends Model
     public function publishProblems(): array
     {
         $problems = [];
-        $sections = $this->sections()->withCount('links')->get();
+        $sections = $this->sections()->withCount(['links' => fn ($q) => $q->whereHas('question')])->get();   // live questions only
 
         $ca = $this->isCa();
         $hasText = \App\Support\SafeHtml::text($this->body) !== '';
