@@ -191,7 +191,8 @@ class CourseExamController extends Controller
         [$course, $feature] = $this->resolve($request, $examSlug, $courseId, $featureSlug, false);
         $item = $this->find($course, $feature, $id);
 
-        $sections = $item->sections()->with(['links.question.texts'])->get();
+        // questions deleted from the library are loaded too, so the page can show them (and offer Restore) instead of hiding them
+        $sections = $item->sections()->with(['links.question' => fn ($q) => $q->withTrashed(), 'links.question.texts'])->get();
 
         return view('admin.exam.course-exams.show', $this->data($request, $course, $feature) + [
             'item' => $item,

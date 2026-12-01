@@ -99,9 +99,24 @@
         <div class="list-group list-group-flush">
             @forelse ($section->links as $li => $link)
                 @php $q = $link->question; @endphp
-                @continue(! $q)
                 <div class="list-group-item bg-transparent d-flex gap-3 align-items-start">
                     <div class="text-muted" style="width:28px">{{ $li + 1 }}.</div>
+                    @if (! $q || $q->trashed())
+                        <div class="flex-grow-1">
+                            <div class="text-danger"><i class="bi bi-trash me-1"></i>{{ $q ? $q->plainQuestion(200) : 'This question was removed from the library for good.' }}</div>
+                            <div class="small text-muted">{{ $q ? 'Deleted from the question library, so students do not get it. Restore it to bring it back.' : 'Remove it from this exam and add another question.' }}</div>
+                        </div>
+                        @if ($canEdit)
+                            <div class="text-nowrap">
+                                @if ($q)
+                                    <form action="{{ url('admin/trash/questions/' . $q->id . '/restore') }}" method="POST" class="d-inline">@csrf
+                                        <button class="btn btn-sm btn-success mb-0"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button></form>
+                                @endif
+                                <form action="{{ $manageUrl }}/{{ $item->id }}/questions/{{ $link->id }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this question from the exam?')">@csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger mb-0"><i class="bi bi-x-lg"></i></button></form>
+                            </div>
+                        @endif
+                    @else
                     <div class="flex-grow-1">
                         <div>@if ($q->hasImages())<i class="bi bi-image text-info me-1"></i>@endif{{ $q->plainQuestion(200) }}</div>
                         <div class="small text-muted">{{ $q->typeLabel() }} · Answer {{ $q->answerLabel() }}{{ $q->difficulty ? ' · ' . ucfirst($q->difficulty) : '' }} · {{ $q->texts->pluck('lang')->map('strtoupper')->implode('/') }}</div>
@@ -116,6 +131,7 @@
                             <form action="{{ $manageUrl }}/{{ $item->id }}/questions/{{ $link->id }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this question from the exam?')">@csrf @method('DELETE')
                                 <button class="btn btn-sm btn-outline-danger mb-0"><i class="bi bi-x-lg"></i></button></form>
                         </div>
+                    @endif
                     @endif
                 </div>
             @empty
