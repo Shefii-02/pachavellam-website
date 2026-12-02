@@ -717,6 +717,7 @@ Footer START -->
 	 
 </footer> 
 
+	@unless(request()->routeIs('account-settings'))
 	<div class="bottombar">
 	    
 		<a href="{{url('/')}}">
@@ -754,6 +755,7 @@ Footer START -->
 
 		
 	</div>
+	@endunless
 <!-- =======================
 Footer END -->
 
