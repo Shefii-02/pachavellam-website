@@ -59,7 +59,7 @@ class UserController extends Controller
         dd($ret);
     }
 
-    
+
     public function stage1_store(Request $request){
     
         $this->validate($request, [
@@ -210,32 +210,6 @@ class UserController extends Controller
                 ]);
             }
 
-            $existingUser = $email && !$user->google_id
-                ? User::where('email', $email)->where('id', '!=', $user->id)->first()
-                : null;
-            if ($existingUser) {
-                if ($existingUser->type !== 'Student') {
-                    return redirect()->back()->withInput()->withErrors([
-                        'email' => 'This email is linked to another account type. Please sign in with that account.',
-                    ]);
-                }
-
-                $digits = preg_replace('/\D+/', '', (string) $existingUser->mobile);
-                $maskedMobile = $digits
-                    ? (strlen($digits) > 6
-                        ? substr($digits, 0, 2) . str_repeat('•', strlen($digits) - 6) . substr($digits, -4)
-                        : str_repeat('•', strlen($digits)))
-                    : 'Not available';
-
-                return redirect()->back()->withInput()->withErrors([
-                    'email' => 'This email is already linked to another account. Sign in with Google if this is your account.',
-                ])->with('email_conflict', [
-                    'email' => $email,
-                    'name' => $existingUser->name ?: 'Pachavellam user',
-                    'mobile' => $maskedMobile,
-                ]);
-            }
-
            if($user){ 
                 try{
                     $user->name = $request->name;
@@ -247,7 +221,7 @@ class UserController extends Controller
                     return redirect()->intended('/');
                 }
                 catch(\Illuminate\Database\UniqueConstraintViolationException $e){
-                    return redirect()->back()->withErrors(['email' => 'This email is already registered.'])->withInput();
+                    return redirect()->back()->withErrors(['email' => 'Could not save your account details. Please try again.'])->withInput();
                 }
            }
            else {
@@ -337,40 +311,10 @@ class UserController extends Controller
         return array_values(array_unique($variants));
     }
 
-    public function resolveAccountSettingsConflict(Request $request){
-        if (!auth()->check()) {
-            return redirect('/sign-in');
-        }
 
-        $data = $request->validate([
-            'resolution' => 'required|in:continue_old,start_fresh',
-            'email' => 'required|email|max:255',
-            'name' => 'required|string|min:2|max:255',
-        ]);
 
-        $email = mb_strtolower(trim($data['email']));
-        $existing = User::where('email', $email)->where('id', '!=', auth()->id())->first();
-        $temporary = auth()->user();
 
-        if (!$existing || $existing->type !== 'Student' || $temporary->type !== 'Student' || !$temporary->mobile || !$temporary->mobile_verified_at) {
-            return redirect()->route('account-settings')->withErrors([
-                'email' => 'We could not verify both accounts. Please sign in again and try once more.',
-            ])->withInput(['name' => $data['name'], 'email' => $email]);
-        }
 
-        $request->session()->put('account_conflict_resolution', [
-            'resolution' => $data['resolution'],
-            'email' => $email,
-            'name' => trim($data['name']),
-            'temporary_user_id' => $temporary->id,
-            'existing_user_id' => $existing->id,
-        ]);
-
-        return redirect()->route('auth.google');
-    }
-    
-    
-    
 
 
 

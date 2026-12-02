@@ -141,60 +141,6 @@
     </section>
 </main>
 
-@if(session('email_conflict'))
-    @php($conflict = session('email_conflict'))
-    <div class="modal fade" id="emailConflictModal" tabindex="-1" aria-labelledby="emailConflictTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 rounded-4 shadow-lg">
-                <div class="modal-body p-4 p-md-5 text-center">
-                    <div class="d-inline-grid rounded-circle bg-warning-subtle text-warning p-3 mb-3">
-                        <i class="bi bi-person-check fs-3"></i>
-                    </div>
-                    <h2 class="h4 text-dark" id="emailConflictTitle">This email already has an account</h2>
-                    <p class="text-muted">The email address <strong class="text-dark">{{ $conflict['email'] }}</strong> is linked to an existing Pachavellam account.</p>
-                    <div class="rounded-3 bg-light p-3 text-start mb-4">
-                        <div class="small text-muted">Account name</div>
-                        <div class="fw-semibold text-dark mb-2">{{ $conflict['name'] }}</div>
-                        <div class="small text-muted">Mobile number</div>
-                        <div class="fw-semibold text-dark">{{ $conflict['mobile'] }}</div>
-                    </div>
-                    <p class="small text-muted">Choose which account to keep. Google sign-in verifies that you own the existing account before any changes are made.</p>
-
-                    <form action="{{ route('account-settings.resolve-conflict') }}" method="POST" class="mb-2">
-                        @csrf
-                        <input type="hidden" name="resolution" value="continue_old">
-                        <input type="hidden" name="email" value="{{ $conflict['email'] }}">
-                        <input type="hidden" name="name" value="{{ old('name', $accountUser->name) }}">
-                        <button class="btn btn-primary w-100 py-2" type="submit">
-                            <i class="bi bi-arrow-left-right me-2"></i>Continue with this old account
-                        </button>
-                    </form>
-                    @if($conflict['mobile'] !== 'Not available')
-                        <p class="small text-muted mb-3">Continuing will replace its saved mobile with this account’s verified sign-in number.</p>
-                    @endif
-
-                    <form action="{{ route('account-settings.resolve-conflict') }}" method="POST"
-                          onsubmit="return confirm('Start fresh and permanently delete the old account and its associated data? You must verify that account with Google first.');">
-                        @csrf
-                        <input type="hidden" name="resolution" value="start_fresh">
-                        <input type="hidden" name="email" value="{{ $conflict['email'] }}">
-                        <input type="hidden" name="name" value="{{ old('name', $accountUser->name) }}">
-                        <button class="btn btn-outline-danger w-100 py-2" type="submit">
-                            <i class="bi bi-trash3 me-2"></i>Start fresh and remove old account
-                        </button>
-                    </form>
-                    <button type="button" class="btn btn-link text-muted mt-2" data-bs-dismiss="modal">Use a different email</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const modalElement = document.getElementById('emailConflictModal');
-            if (modalElement && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalElement).show();
-        });
-    </script>
-@endif
 @endsection
 
 @section('scripts')

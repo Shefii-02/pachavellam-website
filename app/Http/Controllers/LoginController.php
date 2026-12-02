@@ -32,25 +32,25 @@ class LoginController extends Controller
     public function check(Request $request){
         $request->validate(['email'	=> 'bail|required|email', 'password' => 'bail|required']);
 		
-            $credentials = [
-                'email' => $request['email'],
-                'password' => $request['password'],
-            ];
-        
             $remember_me = $request->has('remember_me') ? true : false; 
  
         
-            if (Auth::attempt($credentials,$remember_me)) {
-                $user = Auth::user();
-                if (trim((string) $user->name) === '' || !$user->mobile) {
-                    return redirect()->route('account-settings');
-                }
+            $email = mb_strtolower(trim($request->input('email')));
+            $user = User::where('email', $email)->get()
+                ->first(fn (User $candidate) => Hash::check($request->input('password'), $candidate->password));
 
-                return redirect()->intended('/register');
-            }
-            else{
+            if (!$user) {
                 return redirect()->back()->withMessage('Invalid login attempt');
             }
+
+            Auth::login($user, $remember_me);
+            $request->session()->regenerate();
+
+            if (trim((string) $user->name) === '' || !$user->mobile) {
+                return redirect()->route('account-settings');
+            }
+
+            return redirect()->intended('/register');
         
     }
     
