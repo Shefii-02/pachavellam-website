@@ -112,10 +112,9 @@
                         $lbMode = old('leaderboard_mode', $editing ? ($item->leaderboard_mode ?? 'after_end') : 'after_end');
                     @endphp
                     <select class="form-select" name="leaderboard_mode">
-                        <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends</option>
-                        <option value="always" @selected($lbMode === 'always')>Always show (even before attending)</option>
+                        <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends - only that time attend participants, always first attempt marks</option>
+                        <option value="always" @selected($lbMode === 'always')>Always show (even before attending) - only that time attend participants, always first attempt marks</option>
                     </select>
-                    <small class="form-text text-muted d-block">Ranks only students who finished inside the exam start–end time, using their first attempt marks. Late or repeat attempts are not ranked.</small>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Free access</label>
