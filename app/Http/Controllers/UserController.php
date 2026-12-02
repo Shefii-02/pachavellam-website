@@ -242,12 +242,6 @@ class UserController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Enter a valid mobile number.'], 422);
         }
 
-        $variants = $this->phoneVariants($phone);
-        $claimed = User::whereIn('mobile', $variants)->where('id', '!=', auth()->id())->exists();
-        if ($claimed) {
-            return response()->json(['status' => 'error', 'message' => 'This mobile number is already linked to another account.'], 422);
-        }
-
         $result = $otp->send($phone);
         if ($result['ok']) {
             $request->session()->put('account_settings_pending_mobile', $phone);
@@ -281,34 +275,19 @@ class UserController extends Controller
         try {
             DB::transaction(function () use ($phone) {
                 $user = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
-                $claimed = User::whereIn('mobile', $this->phoneVariants($phone))
-                    ->where('id', '!=', $user->id)->lockForUpdate()->exists();
-                if ($claimed) {
-                    throw new \RuntimeException('This mobile number is already linked to another account.');
-                }
 
                 $user->mobile = $phone;
                 $user->mobile_verified_at = now();
                 $user->save();
             });
         } catch (\Throwable $e) {
-            return response()->json(['status' => 'error', 'message' => $e instanceof \RuntimeException ? $e->getMessage() : 'Could not save the verified mobile number.'], 422);
+            report($e);
+            return response()->json(['status' => 'error', 'message' => 'Could not save the verified mobile number.'], 422);
         }
 
         $request->session()->forget('account_settings_pending_mobile');
 
         return response()->json(['status' => 'success', 'message' => 'Mobile number verified.', 'mobile' => $phone]);
-    }
-
-    private function phoneVariants(string $phone): array
-    {
-        $digits = ltrim($phone, '+');
-        $variants = [$phone, $digits];
-        if (str_starts_with($digits, '91') && strlen($digits) === 12) {
-            $variants[] = substr($digits, 2);
-        }
-
-        return array_values(array_unique($variants));
     }
 
 
