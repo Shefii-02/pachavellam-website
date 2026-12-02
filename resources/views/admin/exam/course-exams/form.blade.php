@@ -112,8 +112,8 @@
                         $lbMode = old('leaderboard_mode', $editing ? $item->leaderboard_choice : 'after_end');
                     @endphp
                     <select class="form-select" name="leaderboard_mode">
-                        @foreach (\App\Support\LeaderboardChoice::options() as $v => $label)
-                            <option value="{{ $v }}" @selected($lbMode === $v)>{{ $label }}</option>
+                        @foreach (\App\Support\LeaderboardChoice::options() as $lbValue => $lbLabel)
+                            <option value="{{ $lbValue }}" @selected($lbMode === $lbValue)>{{ $lbLabel }}</option>
                         @endforeach
                     </select>
                 </div>
