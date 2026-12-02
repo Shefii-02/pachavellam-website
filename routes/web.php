@@ -45,6 +45,7 @@ Route::post('mobile-number-verification', 'MobileNumberController@mobileNoVerifi
 
 Route::get('account-settings', 'UserController@account_settings')->name('account-settings');
 Route::post('account-settings', 'UserController@account_settings_submit')->name('account-settings-submit');
+Route::post('account-settings/resolve-conflict', 'UserController@resolveAccountSettingsConflict')->name('account-settings.resolve-conflict');
 
 
 // Route::get("/", function () {

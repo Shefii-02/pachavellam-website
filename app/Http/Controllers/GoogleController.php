@@ -9,6 +9,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Exception;
 
 use App\Models\User;
+use App\Services\AccountConflictResolver;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -52,7 +53,7 @@ class GoogleController extends Controller
 
      */
 
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
 
     {
 
@@ -61,6 +62,11 @@ class GoogleController extends Controller
         try {
  
             $user = Socialite::driver('google')->stateless()->user();
+
+            if ($pendingResolution = $request->session()->get('account_conflict_resolution')) {
+                return $this->resolveAccountConflict($request, $user, $pendingResolution);
+            }
+
             $finduser = User::where('google_id', $user->id)->orwhere('email',$user->email)->first();
             if($finduser){
                 Auth::login($finduser,true);
@@ -107,11 +113,77 @@ class GoogleController extends Controller
         
 
         } catch (Exception $e) {
+            report($e);
+            if ($request->session()->has('account_conflict_resolution')) {
+                $pending = $request->session()->pull('account_conflict_resolution');
+                return $this->accountConflictError($request, $pending, 'Google sign-in could not be completed. Please try again.');
+            }
 
-            dd($e->getMessage());
+            return redirect('/sign-in')->withErrors(['google' => 'Google sign-in could not be completed. Please try again.']);
 
         }
 
+    }
+
+    private function resolveAccountConflict(Request $request, $googleUser, array $pending)
+    {
+        $googleEmail = mb_strtolower(trim((string) $googleUser->getEmail()));
+        if (!$googleEmail || $googleEmail !== $pending['email']) {
+            $request->session()->forget('account_conflict_resolution');
+            return $this->accountConflictError($request, $pending, 'Sign in with Google using the email address shown in the account conflict.');
+        }
+
+        $temporary = User::find($pending['temporary_user_id'] ?? 0);
+        $existing = User::find($pending['existing_user_id'] ?? 0);
+        if (!$temporary || !$existing || $temporary->id === $existing->id || $temporary->type !== 'Student' || $existing->type !== 'Student' || mb_strtolower((string) $existing->email) !== $googleEmail) {
+            $request->session()->forget('account_conflict_resolution');
+            return $this->accountConflictError($request, $pending, 'We could not find both accounts. Please sign in again and try once more.');
+        }
+
+        if ($existing->google_id && (string) $existing->google_id !== (string) $googleUser->getId()) {
+            $request->session()->forget('account_conflict_resolution');
+            return $this->accountConflictError($request, $pending, 'This email is linked to a different Google account. Please use the Google account linked to the existing profile.');
+        }
+
+        try {
+            $resolver = app(AccountConflictResolver::class);
+            if ($pending['resolution'] === 'continue_old') {
+                $resolvedUser = $resolver->continueWithExisting($existing, $temporary, $pending['name'], (string) $googleUser->getId());
+            } elseif ($pending['resolution'] === 'start_fresh') {
+                $resolvedUser = $resolver->startFresh($existing, $temporary, $pending['email'], $pending['name'], (string) $googleUser->getId());
+            } else {
+                $request->session()->forget('account_conflict_resolution');
+                return $this->accountConflictError($request, $pending, 'Please choose one of the account options and try again.');
+            }
+
+            Auth::login($resolvedUser, true);
+            $request->session()->forget('account_conflict_resolution');
+            $request->session()->regenerate();
+
+            return redirect('/');
+        } catch (Exception $e) {
+            report($e);
+            $request->session()->forget('account_conflict_resolution');
+            return $this->accountConflictError($request, $pending, 'We could not finish the account update. No account changes were saved; please try again.');
+        }
+    }
+
+    private function accountConflictError(Request $request, array $pending, string $message)
+    {
+        $existing = User::find($pending['existing_user_id'] ?? 0);
+        $digits = preg_replace('/\\D+/', '', (string) ($existing?->mobile ?? ''));
+        $maskedMobile = !$digits
+            ? 'Not available'
+            : (strlen($digits) > 6 ? substr($digits, 0, 2) . str_repeat('•', strlen($digits) - 6) . substr($digits, -4) : str_repeat('•', strlen($digits)));
+
+        return redirect('/account-settings')
+            ->withInput(['name' => $pending['name'] ?? '', 'email' => $pending['email'] ?? ''])
+            ->withErrors(['email' => $message])
+            ->with('email_conflict', [
+                'email' => $pending['email'] ?? '',
+                'name' => $existing?->name ?: 'Pachavellam user',
+                'mobile' => $maskedMobile,
+            ]);
     }
 
 }

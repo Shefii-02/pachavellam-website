@@ -171,13 +171,25 @@ class UserController extends Controller
                 return redirect('/');
             }
         }
+
+        return redirect('/sign-in');
     }
     
     public function account_settings_submit(Request $request){
-         $validator = Validator::make($request->all(), [
-                'phone' => 'bail|required|numeric|digits:10',
-                'name'      => 'bail|required',
-                'email'     => ['bail', 'required', 'email', \Illuminate\Validation\Rule::unique('users', 'email')->ignore(auth()->id())],
+            if (!auth()->check()) {
+                return redirect('/sign-in');
+            }
+
+            $email = mb_strtolower(trim((string) $request->input('email')));
+            $request->merge(['email' => $email]);
+
+            $validator = Validator::make($request->all(), [
+                'name' => 'bail|required|string|min:2|max:255',
+                'email' => 'bail|required|string|email|max:255',
+            ], [
+                'name.required' => 'Please enter your full name.',
+                'email.required' => 'Please enter your email address.',
+                'email.email' => 'Enter a valid email address.',
             ]);
         
             if ($validator->fails()) {
@@ -186,13 +198,36 @@ class UserController extends Controller
                     ->withInput();
             }
 
+            $existingUser = User::where('email', $email)->where('id', '!=', auth()->id())->first();
+            if ($existingUser) {
+                if ($existingUser->type !== 'Student') {
+                    return redirect()->back()->withInput()->withErrors([
+                        'email' => 'This email is linked to another account type. Please sign in with that account.',
+                    ]);
+                }
+
+                $digits = preg_replace('/\D+/', '', (string) $existingUser->mobile);
+                $maskedMobile = $digits
+                    ? (strlen($digits) > 6
+                        ? substr($digits, 0, 2) . str_repeat('•', strlen($digits) - 6) . substr($digits, -4)
+                        : str_repeat('•', strlen($digits)))
+                    : 'Not available';
+
+                return redirect()->back()->withInput()->withErrors([
+                    'email' => 'This email is already linked to another account. Sign in with Google if this is your account.',
+                ])->with('email_conflict', [
+                    'email' => $email,
+                    'name' => $existingUser->name ?: 'Pachavellam user',
+                    'mobile' => $maskedMobile,
+                ]);
+            }
+
             $user   = User::where('id',auth()->id())->first();
            if($user){ 
                 try{
-                    $mobile = $request->phone;
-                    $user->mobile = $mobile;
                     $user->name = $request->name;
                     $user->email = $request->email;
+                    $user->filled_column = 2;
                     $user->save();
                     return redirect('/');
                 }
@@ -205,6 +240,38 @@ class UserController extends Controller
                dd('invalid attempt');
            }
         
+    }
+
+    public function resolveAccountSettingsConflict(Request $request){
+        if (!auth()->check()) {
+            return redirect('/sign-in');
+        }
+
+        $data = $request->validate([
+            'resolution' => 'required|in:continue_old,start_fresh',
+            'email' => 'required|email|max:255',
+            'name' => 'required|string|min:2|max:255',
+        ]);
+
+        $email = mb_strtolower(trim($data['email']));
+        $existing = User::where('email', $email)->where('id', '!=', auth()->id())->first();
+        $temporary = auth()->user();
+
+        if (!$existing || $existing->type !== 'Student' || $temporary->type !== 'Student' || !$temporary->mobile || !$temporary->mobile_verified_at) {
+            return redirect()->route('account-settings')->withErrors([
+                'email' => 'We could not verify both accounts. Please sign in again and try once more.',
+            ])->withInput(['name' => $data['name'], 'email' => $email]);
+        }
+
+        $request->session()->put('account_conflict_resolution', [
+            'resolution' => $data['resolution'],
+            'email' => $email,
+            'name' => trim($data['name']),
+            'temporary_user_id' => $temporary->id,
+            'existing_user_id' => $existing->id,
+        ]);
+
+        return redirect()->route('auth.google');
     }
     
     
