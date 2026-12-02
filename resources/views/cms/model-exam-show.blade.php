@@ -175,7 +175,7 @@
                                 </div>
                                 <div class="col-md-12 mt-2">
                                     <label class="form-label">Leaderboard</label>
-                                    <select class="form-select" name="leaderboard_mode" id="lb_edit"><option value="after_end">Show after the exam ends</option><option value="always">Always show (even before attending)</option></select>
+                                    <select class="form-select" name="leaderboard_mode" id="lb_edit"><option value="after_end">Show after the exam ends</option><option value="always">Always show (even before attending)</option></select><small class="form-text text-muted d-block">Ranks only students who finished inside the exam start–end time, using their first attempt marks. Late or repeat attempts are not ranked.</small>
                                 </div>
                                 <div class="col-md-12 mt-2">
                                     <label class="form-label">Instructions</label>

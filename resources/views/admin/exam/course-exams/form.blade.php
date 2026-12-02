@@ -115,6 +115,7 @@
                         <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends</option>
                         <option value="always" @selected($lbMode === 'always')>Always show (even before attending)</option>
                     </select>
+                    <small class="form-text text-muted d-block">Ranks only students who finished inside the exam start–end time, using their first attempt marks. Late or repeat attempts are not ranked.</small>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Free access</label>
