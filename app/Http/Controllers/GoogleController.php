@@ -30,9 +30,14 @@ class GoogleController extends Controller
             $account = User::where('google_id', $googleUser->id)->first();
 
             if (!$account) {
-                $emailMatches = User::where('email', mb_strtolower((string) $googleUser->email))->get();
-                if ($emailMatches->count() === 1) {
-                    $account = $emailMatches->first();
+                $email = mb_strtolower(trim((string) $googleUser->email));
+                $account = User::whereRaw('LOWER(email) = ?', [$email])
+                    ->where(fn ($query) => $query->whereNull('google_id')->orWhere('google_id', ''))
+                    ->orderByRaw("CASE WHEN mobile IS NOT NULL AND TRIM(mobile) <> '' THEN 0 ELSE 1 END")
+                    ->orderBy('id')
+                    ->first();
+
+                if ($account) {
                     $account->google_id = $googleUser->id;
                     $account->save();
                 }
@@ -59,7 +64,7 @@ class GoogleController extends Controller
             }
 
             $account = new User();
-            $account->email = mb_strtolower((string) $googleUser->email);
+            $account->email = mb_strtolower(trim((string) $googleUser->email));
             $account->name = $googleUser->name;
             $account->google_id = $googleUser->id;
             $account->password = Hash::make('123456dummy');
