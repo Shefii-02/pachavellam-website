@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OtpLog;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SignInLogController extends Controller
 {
@@ -23,6 +24,12 @@ class SignInLogController extends Controller
             ->latest('id')
             ->paginate(per_page(25))->withQueryString()
             ->withQueryString();
+
+        $logs->getCollection()->each(function (OtpLog $log) {
+            $cachedOtp = Cache::get('otp:code:' . $log->phone);
+            $cacheMatchesLog = data_get($cachedOtp, 'log_id') === $log->id;
+            $log->setAttribute('display_otp', $log->otp ?: ($cacheMatchesLog ? data_get($cachedOtp, 'code') : null));
+        });
 
         return view('admin.general.otp-logs', compact('logs'));
     }

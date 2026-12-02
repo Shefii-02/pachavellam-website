@@ -68,12 +68,14 @@ class OtpService
         }
 
         // With Teamzo the code lives at the provider; we only track wrong attempts.
+        $log = $this->record($phone, $otp, 'sent');
+
         Cache::put($this->key('code', $phone), [
             'hash' => $otp === null ? null : Hash::make($otp),
+            'code' => $otp,
+            'log_id' => $log?->id,
             'attempts' => 0,
         ], now()->addMinutes(self::OTP_TTL_MINUTES));
-
-        $this->record($phone, $otp, 'sent');
 
         $sends++;
         Cache::put($this->key('sends', $phone), $sends, now()->addMinutes(self::LOCK_MINUTES));
@@ -188,10 +190,10 @@ class OtpService
     }
 
     /** Audit trail for the admin OTP list. Never lets logging break sign-in. */
-    protected function record(string $phone, ?string $otp, string $status, ?string $error = null): void
+    protected function record(string $phone, ?string $otp, string $status, ?string $error = null): ?OtpLog
     {
         try {
-            OtpLog::create([
+            return OtpLog::create([
                 'phone' => $phone,
                 'driver' => config('services.sms.driver', 'log'),
                 'is_new_user' => !$this->userExists($phone),
@@ -205,6 +207,7 @@ class OtpService
             ]);
         } catch (\Throwable $e) {
             Log::warning('OTP log write failed: ' . $e->getMessage());
+            return null;
         }
     }
 

@@ -51,7 +51,7 @@
                             <tr>
                                 <td>{{ $logs->firstItem() + $loop->index }}</td>
                                 <td>{{ $log->phone }}</td>
-                                <td>{{ $log->otp ?: 'Not recorded' }}</td>
+                                <td>{{ $log->display_otp ?: 'Not recorded' }}</td>
                                 <td>
                                     <span class="badge bg-{{ $log->is_new_user ? 'warning text-dark' : 'info' }}">
                                         {{ $log->is_new_user ? 'New user' : 'Existing user' }}
