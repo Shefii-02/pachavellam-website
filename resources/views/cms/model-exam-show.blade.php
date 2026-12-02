@@ -85,7 +85,7 @@
                                                 data-session="{{ $date_list->series_season_id }}"
                                                 data-free="{{ $date_list->free_access ? 1 : 0 }}"
                                                 data-cutoff="{{ $date_list->cutoff_mark }}"
-                                                data-lb="{{ $date_list->leaderboard_mode }}"
+                                                data-lb="{{ $date_list->leaderboard_choice }}"
                                                 data-sort="{{ $date_list->sort_no }}"
                                                 data-instruction="{{ $date_list->instruction_id }}"
                                                 class="btn btn-info mb-2 exam_details_edit btn-sm float-left">
@@ -175,7 +175,7 @@
                                 </div>
                                 <div class="col-md-12 mt-2">
                                     <label class="form-label">Leaderboard</label>
-                                    <select class="form-select" name="leaderboard_mode" id="lb_edit"><option value="after_end">Show after the exam ends - only that time attend participants, always first attempt marks</option><option value="always">Always show (even before attending) - only that time attend participants, always first attempt marks</option></select>
+                                    <select class="form-select" name="leaderboard_mode" id="lb_edit"><option value="always">Always open - only students who attended between the exam start and end, first attempt marks</option><option value="always_all">Always open - every student who attended, any time, first attempt marks</option><option value="after_end">Show after the exam ends - only students who attended between the exam start and end, first attempt marks</option><option value="after_end_all">Show after the exam ends - every student who attended, any time, first attempt marks</option></select>
                                 </div>
                                 <div class="col-md-12 mt-2">
                                     <label class="form-label">Instructions</label>

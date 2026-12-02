@@ -809,7 +809,7 @@ class HomeController extends Controller
          
         $list_attempt = ModelExamAttempt::where('exam_id',$examlist->id)
                         ->leftJoin('kpsc_daily_exams','kpsc_daily_exams.id','kpsc_model_exam_attempt.exam_id')
-                        ->where('kpsc_model_exam_attempt.answer_uploaded','<=',$examlist->ended_at)
+                        ->when($examlist->leaderboardWindowOnly(), fn ($q) => $q->where('kpsc_model_exam_attempt.answer_uploaded','<=',$examlist->ended_at))
                         ->select('kpsc_model_exam_attempt.*')
                         ->orderBy('kpsc_model_exam_attempt.total_mark','DESC')
                         ->orderBy('kpsc_model_exam_attempt.created_at','ASC')
@@ -1042,7 +1042,7 @@ class HomeController extends Controller
                                 ->first() ?? abort(404);
         $list_attempt = DailyExamattempt::leftJoin('users','users.id','kpsc_daily_exams_attempt.user_id')
                         ->where('exam_id',$examlist->id)
-                        ->where('kpsc_daily_exams_attempt.attend_ended_at','<=',$examlist->ended_at)
+                        ->when($examlist->leaderboardWindowOnly(), fn ($q) => $q->where('kpsc_daily_exams_attempt.attend_ended_at','<=',$examlist->ended_at))
                         ->where('kpsc_daily_exams_attempt.status','2')
                         ->where('kpsc_daily_exams_attempt.attempt_no',1)
                         ->select('kpsc_daily_exams_attempt.user_id','kpsc_daily_exams_attempt.exam_id','kpsc_daily_exams_attempt.attempt_time','kpsc_daily_exams_attempt.total_mark','kpsc_daily_exams_attempt.updated_at','users.name','users.image')

@@ -54,7 +54,7 @@ class DailyexamController extends Controller
         $new_one->started_at = date('Y-m-d H:i:s', strtotime($request->exam_started));
         $new_one->ended_at = date('Y-m-d H:i:s', strtotime($request->exam_ended));
         $new_one->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
-        if ($request->has('leaderboard_mode')) { $new_one->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
+        if ($request->has('leaderboard_mode')) { foreach (\App\Support\LeaderboardChoice::columns($request->input('leaderboard_mode')) as $k => $v) { $new_one->$k = $v; } }
         $new_one->duration_min = $request->filled('duration_min') ? (int) $request->duration_min : null;
         $new_one->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
         $new_one->subject = $request->subject;
@@ -81,7 +81,7 @@ class DailyexamController extends Controller
                 $new_one->started_at = date('Y-m-d H:i:s', strtotime($request->exam_started));
                 $new_one->ended_at = date('Y-m-d H:i:s', strtotime($request->exam_ended));
                 $new_one->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
-                if ($request->has('leaderboard_mode')) { $new_one->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
+                if ($request->has('leaderboard_mode')) { foreach (\App\Support\LeaderboardChoice::columns($request->input('leaderboard_mode')) as $k => $v) { $new_one->$k = $v; } }
                 $new_one->duration_min = $request->filled('duration_min') ? (int) $request->duration_min : null;
                 $new_one->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
                 $new_one->subject = $request->subject;
@@ -145,7 +145,7 @@ class DailyexamController extends Controller
         $new_one->started_at    = date('Y-m-d H:i:s', strtotime($request->exam_started));
         $new_one->ended_at      = date('Y-m-d H:i:s', strtotime($request->exam_ended));
         $new_one->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
-        if ($request->has('leaderboard_mode')) { $new_one->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
+        if ($request->has('leaderboard_mode')) { foreach (\App\Support\LeaderboardChoice::columns($request->input('leaderboard_mode')) as $k => $v) { $new_one->$k = $v; } }
         $new_one->duration_min = $request->filled('duration_min') ? (int) $request->duration_min : null;
         $new_one->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
         $new_one->subject       = $subject;
@@ -261,7 +261,7 @@ class DailyexamController extends Controller
         $new_two->started_at = date('Y-m-d H:i:s', strtotime($request->exam_started));
         $new_two->ended_at = date('Y-m-d H:i:s', strtotime($request->exam_ended));
         $new_two->cutoff_mark = $request->filled('cutoff_mark') ? (float) $request->cutoff_mark : null;
-        if ($request->has('leaderboard_mode')) { $new_two->leaderboard_mode = $request->input('leaderboard_mode') === 'always' ? 'always' : 'after_end'; }
+        if ($request->has('leaderboard_mode')) { foreach (\App\Support\LeaderboardChoice::columns($request->input('leaderboard_mode')) as $k => $v) { $new_two->$k = $v; } }
         $new_two->duration_min = $request->filled('duration_min') ? (int) $request->duration_min : null;
         $new_two->instruction_id = $request->filled('instruction_id') ? (int) $request->instruction_id : null;
         $new_two->subject = $request->subject;

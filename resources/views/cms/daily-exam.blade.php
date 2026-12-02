@@ -55,7 +55,7 @@
                                 </div>
                                 <div class="col-md-3 mt-2">
                                     <label class="form-label">Leaderboard</label>
-                                    <select class="form-select" name="leaderboard_mode"><option value="after_end">Show after the exam ends - only that time attend participants, always first attempt marks</option><option value="always">Always show (even before attending) - only that time attend participants, always first attempt marks</option></select>
+                                    <select class="form-select" name="leaderboard_mode"><option value="always">Always open - only students who attended between the exam start and end, first attempt marks</option><option value="always_all">Always open - every student who attended, any time, first attempt marks</option><option value="after_end">Show after the exam ends - only students who attended between the exam start and end, first attempt marks</option><option value="after_end_all">Show after the exam ends - every student who attended, any time, first attempt marks</option></select>
                                 </div>
 
                                 <div class="col-md-3 mt-2">

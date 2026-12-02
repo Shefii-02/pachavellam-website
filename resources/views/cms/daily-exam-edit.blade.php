@@ -55,7 +55,7 @@
                                 </div>
                                 <div class="col-md-3 mt-2">
                                     <label class="form-label">Leaderboard</label>
-                                    <select class="form-select" name="leaderboard_mode"><option value="after_end">Show after the exam ends - only that time attend participants, always first attempt marks</option><option value="always" {{ $exam_detail->leaderboard_mode === 'always' ? 'selected' : '' }}>Always show (even before attending) - only that time attend participants, always first attempt marks</option></select>
+                                    <select class="form-select" name="leaderboard_mode"><option value="always" {{ $exam_detail->leaderboard_choice === 'always' ? 'selected' : '' }}>Always open - only students who attended between the exam start and end, first attempt marks</option><option value="always_all" {{ $exam_detail->leaderboard_choice === 'always_all' ? 'selected' : '' }}>Always open - every student who attended, any time, first attempt marks</option><option value="after_end" {{ $exam_detail->leaderboard_choice === 'after_end' ? 'selected' : '' }}>Show after the exam ends - only students who attended between the exam start and end, first attempt marks</option><option value="after_end_all" {{ $exam_detail->leaderboard_choice === 'after_end_all' ? 'selected' : '' }}>Show after the exam ends - every student who attended, any time, first attempt marks</option></select>
                                 </div>
                                 <div class="col-md-3 mt-2">
                                     <label class="form-label">Duration (minutes)</label>

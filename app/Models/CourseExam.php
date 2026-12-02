@@ -213,4 +213,10 @@ class CourseExam extends Model
 
         return $problems;
     }
+
+    /** The Leaderboard dropdown value for this exam (mode + scope). */
+    public function getLeaderboardChoiceAttribute(): string
+    {
+        return \App\Support\LeaderboardChoice::choice($this->leaderboard_mode, $this->leaderboard_scope);
+    }
 }

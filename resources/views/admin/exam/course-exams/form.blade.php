@@ -109,11 +109,12 @@
                 <div class="col-md-3">
                     <label class="form-label">Leaderboard</label>
                     @php
-                        $lbMode = old('leaderboard_mode', $editing ? ($item->leaderboard_mode ?? 'after_end') : 'after_end');
+                        $lbMode = old('leaderboard_mode', $editing ? $item->leaderboard_choice : 'after_end');
                     @endphp
                     <select class="form-select" name="leaderboard_mode">
-                        <option value="after_end" @selected($lbMode !== 'always')>Show after the exam ends - only that time attend participants, always first attempt marks</option>
-                        <option value="always" @selected($lbMode === 'always')>Always show (even before attending) - only that time attend participants, always first attempt marks</option>
+                        @foreach (\App\Support\LeaderboardChoice::options() as $v => $label)
+                            <option value="{{ $v }}" @selected($lbMode === $v)>{{ $label }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="col-md-3">

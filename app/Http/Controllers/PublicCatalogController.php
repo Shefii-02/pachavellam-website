@@ -459,7 +459,7 @@ class PublicCatalogController extends Controller
         $page = max(1, (int) $request->query('page', 1));
         $base = fn () => \App\Models\DailyExamattempt::leftJoin('users', 'users.id', 'kpsc_daily_exams_attempt.user_id')->where('kpsc_daily_exams_attempt.exam_id', $exam->id)
             ->where('kpsc_daily_exams_attempt.status', '2')->where('kpsc_daily_exams_attempt.attempt_no', 1)
-            ->when($exam->ended_at, fn ($q) => $q->where('kpsc_daily_exams_attempt.attend_ended_at', '<=', $exam->ended_at));
+            ->when($exam->ended_at && $exam->leaderboardWindowOnly(), fn ($q) => $q->where('kpsc_daily_exams_attempt.attend_ended_at', '<=', $exam->ended_at));   // 'every student' boards ignore the exam time
         $order = fn ($q) => $q->orderByDesc('kpsc_daily_exams_attempt.total_mark')->orderBy('kpsc_daily_exams_attempt.attempt_time')->orderBy('kpsc_daily_exams_attempt.id');
         $total = $base()->count();
         $user = auth()->user();
@@ -482,7 +482,7 @@ class PublicCatalogController extends Controller
             $notice = $base()->where('kpsc_daily_exams_attempt.user_id', $user->id)->exists() ? null : 'You have not completed this exam yet, so you are not on the leaderboard.';
         } elseif ($user && !$base()->where('kpsc_daily_exams_attempt.user_id', $user->id)->exists()) {
             $notice = \App\Models\DailyExamattempt::where('user_id', $user->id)->where('exam_id', $exam->id)->exists()
-                ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.'
+                ? ($exam->leaderboardWindowOnly() ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.' : 'You started this exam but did not complete it, so you are not on the leaderboard.')
                 : 'You did not attend this exam, so you are not on the leaderboard.';
         }
 
@@ -514,7 +514,7 @@ class PublicCatalogController extends Controller
         $per = 25;
         $page = max(1, (int) $request->query('page', 1));
         $base = fn () => \App\Models\CourseExamAttempt::where('course_exam_id', $exam->id)->where('status', 'submitted')->where('attempt_no', 1)
-            ->when($exam->end_at, fn ($q) => $q->where('submitted_at', '<=', $exam->end_at));
+            ->when($exam->end_at && $exam->leaderboard_scope !== 'all', fn ($q) => $q->where('submitted_at', '<=', $exam->end_at));
         $order = fn ($q) => $q->orderByDesc('score')->orderBy('time_used')->orderBy('id');
         $total = $base()->count();
         $rows = $order($base())->with('user:id,name')->skip(($page - 1) * $per)->take($per)->get();
@@ -534,7 +534,7 @@ class PublicCatalogController extends Controller
             $notice = $base()->where('user_id', $user->id)->exists() ? null : 'You have not completed this exam yet, so you are not on the leaderboard.';
         } elseif ($user && $exam->end_at && !$base()->where('user_id', $user->id)->exists()) {
             $notice = \App\Models\CourseExamAttempt::where('user_id', $user->id)->where('course_exam_id', $exam->id)->exists()
-                ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.'
+                ? ($exam->leaderboard_scope !== 'all' ? 'You started this exam but did not complete it before the exam time ended, so you are not on the leaderboard.' : 'You started this exam but did not submit it, so you are not on the leaderboard.')
                 : 'You did not attend this exam, so you are not on the leaderboard.';
         }
 
@@ -551,7 +551,7 @@ class PublicCatalogController extends Controller
         $per = 25;
         $page = max(1, (int) $request->query('page', 1));
         $base = fn () => \App\Models\ModelExamAttempt::where('exam_id', $exam->id)   // one row per student (the first upload is kept)
-            ->when($exam->ended_at, fn ($q) => $q->where('answer_uploaded', '<=', $exam->ended_at));   // only marks uploaded inside the exam time
+            ->when($exam->ended_at && $exam->leaderboardWindowOnly(), fn ($q) => $q->where('answer_uploaded', '<=', $exam->ended_at));   // only marks uploaded inside the exam time (unless the board ranks every student)
         $total = $base()->count();
         $user = auth()->user();
         $rows = $base()->orderByDesc('total_mark')->orderBy('created_at')->orderBy('id')->skip(($page - 1) * $per)->take($per)->get();

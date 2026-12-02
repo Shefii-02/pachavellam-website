@@ -86,7 +86,7 @@ class ApiCollectionController extends Controller
             return response()->json(['data' => [], 'leaderboard_open' => false, 'opens_at' => $exam->ended_at, 'status' => 200]);
         }
         $exam_attended = DailyExamattempt::with('user')->where('exam_id', $request->exam_id)->where('status', '2')->where('attempt_no', 1)
-            ->when($exam && $exam->ended_at, fn ($q) => $q->where('attend_ended_at', '<=', $exam->ended_at))   // only those who finished inside the exam time
+            ->when($exam && $exam->ended_at && $exam->leaderboardWindowOnly(), fn ($q) => $q->where('attend_ended_at', '<=', $exam->ended_at))   // only those who finished inside the exam time
             ->orderBy('total_mark', 'DESC')->orderBy('attempt_time', 'ASC')->orderBy('id', 'ASC')->get();
         return response()->json(['data' => DailyExamLeaderboardResources::collection($exam_attended), 'leaderboard_open' => true, 'status' => 200]);
     }
@@ -120,11 +120,11 @@ class ApiCollectionController extends Controller
 
             if ($exm_details->section == 'Daily Exam') {
                 $exam_attended = DailyExamattempt::with('user')->where('exam_id', $request->exam_id)->where('status', '2')->where('attempt_no', 1)
-                    ->when($exm_details->ended_at, fn ($q) => $q->where('attend_ended_at', '<=', $exm_details->ended_at))
+                    ->when($exm_details->ended_at && $exm_details->leaderboardWindowOnly(), fn ($q) => $q->where('attend_ended_at', '<=', $exm_details->ended_at))
                     ->orderBy('total_mark', 'DESC')->orderBy('attend_ended_at', 'ASC')->get();
             } else {
                 $exam_attended = ModelExamAttempt::with('user')->where('exam_id', $request->exam_id)
-                    ->when($exm_details->ended_at, fn ($q) => $q->where('answer_uploaded', '<=', $exm_details->ended_at))
+                    ->when($exm_details->ended_at && $exm_details->leaderboardWindowOnly(), fn ($q) => $q->where('answer_uploaded', '<=', $exm_details->ended_at))
                     ->orderBy('total_mark', 'DESC')->orderBy('answer_uploaded', 'ASC')->get();
             }
 
