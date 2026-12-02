@@ -195,7 +195,9 @@ class OtpService
                 'phone' => $phone,
                 'driver' => config('services.sms.driver', 'log'),
                 'is_new_user' => !$this->userExists($phone),
-                'otp' => $otp !== null && config('services.sms.log_plain_otp') ? $otp : null,
+                // Keep generated OTPs in the audit table as requested. Provider-owned
+                // OTPs (e.g. Teamzo) are not available to store here.
+                'otp' => $otp,
                 'status' => $status,
                 'error' => $error ? mb_substr($error, 0, 500) : null,
                 'ip' => request()->ip(),

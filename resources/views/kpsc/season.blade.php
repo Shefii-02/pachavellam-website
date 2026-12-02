@@ -71,8 +71,9 @@
         $groups = collect($rows)->groupBy('bucket');
         $tabs = [
             'live' => ['Ongoing & upcoming', $groups->get('live', collect())->values(), 'No ongoing or upcoming exams right now.'],
+               'missed' => ['Completed · not attended', $groups->get('missed', collect())->values(), 'No completed exam left unattended.'],
             'done' => ['Completed · attended', $groups->get('done', collect())->values(), auth()->check() ? 'You have not attended a completed exam yet.' : 'Sign in to see the exams you attended.'],
-            'missed' => ['Completed · not attended', $groups->get('missed', collect())->values(), 'No completed exam left unattended.'],
+
         ];
         $tabs = array_filter($tabs, fn ($t) => $t[1]->count());   // a tab with no exams is not shown
         $firstTab = array_key_first($tabs);
