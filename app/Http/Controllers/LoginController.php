@@ -41,6 +41,11 @@ class LoginController extends Controller
  
         
             if (Auth::attempt($credentials,$remember_me)) {
+                $user = Auth::user();
+                if (trim((string) $user->name) === '' || !$user->mobile) {
+                    return redirect()->route('account-settings');
+                }
+
                 return redirect()->intended('/register');
             }
             else{

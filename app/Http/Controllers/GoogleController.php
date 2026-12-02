@@ -73,7 +73,7 @@ class GoogleController extends Controller
 
                 // $ret =  User::where('id',auth()->user()->id)->first();
             
-                if($finduser->mobile == ''){
+                if(!$finduser->mobile || trim((string) $finduser->name) === ''){
                       return redirect()->route('account-settings');
                 }
                 else
@@ -105,6 +105,10 @@ class GoogleController extends Controller
                 $newUser->save();
 
                 Auth::login($newUser,true);
+
+                if (!$newUser->mobile || trim((string) $newUser->name) === '') {
+                    return redirect()->route('account-settings');
+                }
 
                  return redirect()->intended('/kpsc/register');
 

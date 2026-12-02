@@ -14,6 +14,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 use Spatie\Permission\Models\Permission;
 use Illuminate\Support\Facades\Validator;
+use App\Services\OtpService;
 use Hash;
 
 // use App\Models\Role;
@@ -161,18 +162,16 @@ class UserController extends Controller
     }
     
     public function account_settings(Request $request){
-
-        if(auth()->check())
-        {
-            if(auth()->user()->filled_column == 0){
-                return view('student.account-settings');
-            }
-            else{
-                return redirect('/');
-            }
+        if (!auth()->check()) {
+            return redirect('/sign-in');
         }
 
-        return redirect('/sign-in');
+        $user = auth()->user();
+        if (trim((string) $user->name) !== '' && $user->mobile) {
+            return redirect()->intended('/');
+        }
+
+        return view('student.account-settings');
     }
     
     public function account_settings_submit(Request $request){
@@ -180,15 +179,22 @@ class UserController extends Controller
                 return redirect('/sign-in');
             }
 
-            $email = mb_strtolower(trim((string) $request->input('email')));
+            $user = auth()->user();
+            $email = $user->google_id
+                ? $user->email
+                : mb_strtolower(trim((string) $request->input('email')));
+            $email = $email !== '' ? $email : null;
             $request->merge(['email' => $email]);
 
-            $validator = Validator::make($request->all(), [
+            $rules = [
                 'name' => 'bail|required|string|min:2|max:255',
-                'email' => 'bail|required|string|email|max:255',
-            ], [
+            ];
+            if (!$user->google_id) {
+                $rules['email'] = 'nullable|string|email|max:255';
+            }
+
+            $validator = Validator::make($request->all(), $rules, [
                 'name.required' => 'Please enter your full name.',
-                'email.required' => 'Please enter your email address.',
                 'email.email' => 'Enter a valid email address.',
             ]);
         
@@ -198,7 +204,15 @@ class UserController extends Controller
                     ->withInput();
             }
 
-            $existingUser = User::where('email', $email)->where('id', '!=', auth()->id())->first();
+            if (!$user->mobile) {
+                return redirect()->back()->withInput()->withErrors([
+                    'mobile' => 'Please verify your mobile number with the OTP before saving.',
+                ]);
+            }
+
+            $existingUser = $email && !$user->google_id
+                ? User::where('email', $email)->where('id', '!=', $user->id)->first()
+                : null;
             if ($existingUser) {
                 if ($existingUser->type !== 'Student') {
                     return redirect()->back()->withInput()->withErrors([
@@ -222,24 +236,105 @@ class UserController extends Controller
                 ]);
             }
 
-            $user   = User::where('id',auth()->id())->first();
            if($user){ 
                 try{
                     $user->name = $request->name;
-                    $user->email = $request->email;
+                    if (!$user->google_id && $email) {
+                        $user->email = $email;
+                    }
                     $user->filled_column = 2;
                     $user->save();
-                    return redirect('/');
+                    return redirect()->intended('/');
                 }
                 catch(\Illuminate\Database\UniqueConstraintViolationException $e){
                     return redirect()->back()->withErrors(['email' => 'This email is already registered.'])->withInput();
                 }
            }
-           else
-           {
-               dd('invalid attempt');
+           else {
+               return redirect('/sign-in');
            }
         
+    }
+
+    public function sendAccountSettingsMobileOtp(Request $request, OtpService $otp)
+    {
+        $data = $request->validate([
+            'country_code' => 'required|string|max:5',
+            'mobile' => 'required|string|max:12',
+        ]);
+
+        $phone = $otp->normalize($data['country_code'], $data['mobile']);
+        if (!$phone) {
+            return response()->json(['status' => 'error', 'message' => 'Enter a valid mobile number.'], 422);
+        }
+
+        $variants = $this->phoneVariants($phone);
+        $claimed = User::whereIn('mobile', $variants)->where('id', '!=', auth()->id())->exists();
+        if ($claimed) {
+            return response()->json(['status' => 'error', 'message' => 'This mobile number is already linked to another account.'], 422);
+        }
+
+        $result = $otp->send($phone);
+        if ($result['ok']) {
+            $request->session()->put('account_settings_pending_mobile', $phone);
+        }
+
+        return response()->json([
+            'status' => $result['ok'] ? 'success' : 'error',
+            'message' => $result['message'],
+            'retry_after' => $result['retry_after'] ?? 0,
+        ], $result['status']);
+    }
+
+    public function verifyAccountSettingsMobileOtp(Request $request, OtpService $otp)
+    {
+        $data = $request->validate([
+            'country_code' => 'required|string|max:5',
+            'mobile' => 'required|string|max:12',
+            'otp' => 'required|digits:6',
+        ]);
+
+        $phone = $otp->normalize($data['country_code'], $data['mobile']);
+        if (!$phone || $request->session()->get('account_settings_pending_mobile') !== $phone) {
+            return response()->json(['status' => 'error', 'message' => 'Request a new OTP for this mobile number.'], 422);
+        }
+
+        $verified = $otp->verify($phone, $data['otp']);
+        if (!$verified['ok']) {
+            return response()->json(['status' => 'error', 'message' => $verified['message']], $verified['status']);
+        }
+
+        try {
+            DB::transaction(function () use ($phone) {
+                $user = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+                $claimed = User::whereIn('mobile', $this->phoneVariants($phone))
+                    ->where('id', '!=', $user->id)->lockForUpdate()->exists();
+                if ($claimed) {
+                    throw new \RuntimeException('This mobile number is already linked to another account.');
+                }
+
+                $user->mobile = $phone;
+                $user->mobile_verified_at = now();
+                $user->save();
+            });
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => $e instanceof \RuntimeException ? $e->getMessage() : 'Could not save the verified mobile number.'], 422);
+        }
+
+        $request->session()->forget('account_settings_pending_mobile');
+
+        return response()->json(['status' => 'success', 'message' => 'Mobile number verified.', 'mobile' => $phone]);
+    }
+
+    private function phoneVariants(string $phone): array
+    {
+        $digits = ltrim($phone, '+');
+        $variants = [$phone, $digits];
+        if (str_starts_with($digits, '91') && strlen($digits) === 12) {
+            $variants[] = substr($digits, 2);
+        }
+
+        return array_values(array_unique($variants));
     }
 
     public function resolveAccountSettingsConflict(Request $request){

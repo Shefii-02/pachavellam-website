@@ -46,6 +46,8 @@ Route::post('mobile-number-verification', 'MobileNumberController@mobileNoVerifi
 Route::get('account-settings', 'UserController@account_settings')->name('account-settings');
 Route::post('account-settings', 'UserController@account_settings_submit')->name('account-settings-submit');
 Route::post('account-settings/resolve-conflict', 'UserController@resolveAccountSettingsConflict')->name('account-settings.resolve-conflict');
+Route::post('account-settings/mobile/send-otp', 'UserController@sendAccountSettingsMobileOtp')->middleware(['auth', 'throttle:5,1'])->name('account-settings.mobile.send-otp');
+Route::post('account-settings/mobile/verify-otp', 'UserController@verifyAccountSettingsMobileOtp')->middleware(['auth', 'throttle:10,1'])->name('account-settings.mobile.verify-otp');
 
 
 // Route::get("/", function () {

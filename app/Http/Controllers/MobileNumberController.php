@@ -91,7 +91,7 @@ class MobileNumberController extends Controller
         auth()->login($user, true);
         $request->session()->regenerate();
 
-        $complete = $user->name && !$isNew;
+        $complete = trim((string) $user->name) !== '' && !$isNew && $user->mobile && $user->mobile_verified_at;
         return response()->json([
             'status' => 'success',
             'message' => 'Logged in successfully.',
