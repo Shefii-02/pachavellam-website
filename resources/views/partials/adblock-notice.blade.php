@@ -13,7 +13,9 @@
         var KEY = 'pv_adblock_notice_closed', DAYS = 3;
         var box = document.getElementById('pvAdblockNotice');
         if (!box) { return; }
-        try { var t = parseInt(localStorage.getItem(KEY) || '0', 10); if (t && Date.now() - t < DAYS * 864e5) { return; } } catch (e) {}
+        // ?adblock_test=1 on the home page shows the notice at once (to check how it looks)
+        var forced = /[?&]adblock_test=1/.test(location.search);
+        if (!forced) { try { var t = parseInt(localStorage.getItem(KEY) || '0', 10); if (t && Date.now() - t < DAYS * 864e5) { return; } } catch (e) {} }
 
         var shown = false;
         function show() { if (shown) { return; } shown = true; box.hidden = false; }
@@ -30,9 +32,12 @@
         }
         window.addEventListener('load', function () {
             setTimeout(function () {
-                if (baitHidden()) { show(); return; }
-                // a blocker that leaves the bait alone still blocks the request to Google's ad script
+                if (forced || baitHidden()) { show(); return; }
+                // a blocker that leaves the bait alone still blocks Google's ad addresses. Brave / uBlock swap the ad script itself for a harmless
+                // stand-in (the request "succeeds"), so also ask an ad address that is blocked without a stand-in.
                 fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', {method: 'HEAD', mode: 'no-cors', cache: 'no-store'}).catch(show);
+                fetch('https://googleads.g.doubleclick.net/pagead/id', {mode: 'no-cors', cache: 'no-store'}).catch(show);
+                fetch('https://static.doubleclick.net/instream/ad_status.js', {mode: 'no-cors', cache: 'no-store'}).catch(show);
             }, 1200);
         });
     })();
