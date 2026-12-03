@@ -5,6 +5,16 @@
 
     RewriteEngine On
 
+    # Force https + www (single host keeps session/CSRF cookies consistent)
+    RewriteCond %{HTTP_HOST} ^pachavellam\.com$ [NC]
+    RewriteRule ^ https://www.pachavellam.com%{REQUEST_URI} [L,R=301]
+
+    RewriteCond %{HTTP:X-Forwarded-Proto} =http [OR]
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP_HOST} ^www\.pachavellam\.com$ [NC]
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://www.pachavellam.com%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
