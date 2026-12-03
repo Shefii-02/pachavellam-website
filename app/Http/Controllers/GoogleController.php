@@ -23,6 +23,11 @@ class GoogleController extends Controller
     {
         date_default_timezone_set('Asia/Kolkata');
 
+        // no `code`: the person cancelled at Google, refreshed / went back on this page, or opened it directly. Nothing to exchange.
+        if (!$request->filled('code')) {
+            return redirect('/sign-in')->withErrors(['google' => $request->filled('error') ? 'Google sign-in was cancelled.' : 'Google sign-in did not finish. Please try again.']);
+        }
+
         try {
             $googleUser = Socialite::driver('google')->stateless()->user();
 

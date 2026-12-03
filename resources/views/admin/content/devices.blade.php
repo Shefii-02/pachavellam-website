@@ -14,6 +14,8 @@
 
     <div class="card bg-transparent border rounded-3 mb-3"><div class="card-body">
         <form method="POST" action="{{ url('admin/devices/settings') }}" class="row g-2 align-items-end">@csrf
+            <div class="col-md-3"><label class="form-label d-block">Device limit check</label>
+                <div class="form-check form-switch"><input type="hidden" name="device_limit_enabled" value="0"><input class="form-check-input" type="checkbox" role="switch" id="deviceLimitOn" name="device_limit_enabled" value="1" @checked($enabled)><label class="form-check-label" for="deviceLimitOn">{{ $enabled ? 'On - people are limited' : 'Off - no limit' }}</label></div></div>
             <div class="col-md-3"><label class="form-label">Devices per person (0 = no limit)</label><input type="number" min="0" max="20" class="form-control" name="device_limit" value="{{ $limit }}"></div>
             <div class="col-md-4"><label class="form-label">A device unused for this many days stops counting</label><input type="number" min="1" max="365" class="form-control" name="device_stale_days" value="{{ $stale }}"></div>
             <div class="col-md-2"><button class="btn btn-success mb-0 w-100">Save</button></div>

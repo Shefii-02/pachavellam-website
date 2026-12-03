@@ -29,11 +29,17 @@ class DeviceSessions
     /** Devices allowed at once for this person (0 = no limit). */
     public function limit(User $user): int
     {
-        if ($this->exempt($user)) {
+        if ($this->exempt($user) || !$this->limitEnabled()) {
             return 0;
         }
 
         return $user->device_limit !== null ? (int) $user->device_limit : (int) SiteSetting::get('device_limit', '2');
+    }
+
+    /** Admin switch (Devices page): off = nobody is ever stopped by the device limit. Devices are still listed. */
+    public function limitEnabled(): bool
+    {
+        return SiteSetting::get('device_limit_enabled', '1') !== '0';
     }
 
     public function staleDays(): int

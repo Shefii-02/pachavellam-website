@@ -59,13 +59,25 @@ Route::get('/', 'cms\HomeController@homepage');
 // Teamzo chat widget loader. Their script hardcodes http:// for its API calls, which browsers block on an https site,
 // so it is fetched here, pointed at https, and cached for an hour.
 Route::get('chat-widget.js', function () {
-    $js = \Illuminate\Support\Facades\Cache::remember('teamzo_widget_js', 3600, function () {
-        $r = \Illuminate\Support\Facades\Http::timeout(8)->get('https://api.teamzo.io/api/v1/public/widget/wgt_SDRFEwKm6bT9kzqVugBNLEabCvlY.js?v=1');
+    $cache = \Illuminate\Support\Facades\Cache::class;
+    $js = $cache::get('teamzo_widget_js');
+    if ($js === null && !$cache::has('teamzo_widget_down')) {
+        try {
+            $r = \Illuminate\Support\Facades\Http::connectTimeout(3)->timeout(5)->get('https://api.teamzo.io/api/v1/public/widget/wgt_SDRFEwKm6bT9kzqVugBNLEabCvlY.js?v=1');
+            $js = $r->successful() ? str_replace(['http:\/\/api.teamzo.io', 'http://api.teamzo.io'], ['https:\/\/api.teamzo.io', 'https://api.teamzo.io'], $r->body()) : null;
+        } catch (\Throwable $e) {
+            $js = null;   // Teamzo slow or down: never let it hold up (or break) our page
+        }
+        if ($js) {
+            $cache::put('teamzo_widget_js', $js, 3600);
+            $cache::forever('teamzo_widget_js_stale', $js);   // last good copy, served while Teamzo is down
+        } else {
+            $cache::put('teamzo_widget_down', 1, 120);        // do not retry on every request
+        }
+    }
+    $js = $js ?: $cache::get('teamzo_widget_js_stale');
 
-        return $r->successful() ? str_replace(['http:\/\/api.teamzo.io', 'http://api.teamzo.io'], ['https:\/\/api.teamzo.io', 'https://api.teamzo.io'], $r->body()) : null;
-    });
-
-    return response($js ?: '/* chat unavailable */', 200, ['Content-Type' => 'application/javascript; charset=utf-8', 'Cache-Control' => 'public, max-age=3600']);
+    return response($js ?: '/* chat unavailable */', 200, ['Content-Type' => 'application/javascript; charset=utf-8', 'Cache-Control' => $js ? 'public, max-age=3600' : 'public, max-age=60']);
 });
 
 // Route::get("new-home", function(){

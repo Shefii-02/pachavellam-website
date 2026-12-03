@@ -45,7 +45,7 @@ class DeviceAdminController extends Controller
 
         return view('admin.content.devices', [
             'stats' => $stats, 'byPlatform' => $byPlatform, 'rows' => $q->paginate(30)->withQueryString(), 'user' => $user,
-            'limit' => (int) SiteSetting::get('device_limit', '2'), 'stale' => $this->devices->staleDays(),
+            'limit' => (int) SiteSetting::get('device_limit', '2'), 'enabled' => $this->devices->limitEnabled(), 'stale' => $this->devices->staleDays(),
             'userLimit' => $user ? $this->devices->limit($user) : null,
         ]);
     }
@@ -71,6 +71,7 @@ class DeviceAdminController extends Controller
     {
         $this->allow($request);
         $d = $request->validate(['device_limit' => 'required|integer|min:0|max:20', 'device_stale_days' => 'required|integer|min:1|max:365']);
+        SiteSetting::put('device_limit_enabled', $request->boolean('device_limit_enabled') ? '1' : '0');
         SiteSetting::put('device_limit', (string) $d['device_limit']);
         SiteSetting::put('device_stale_days', (string) $d['device_stale_days']);
 
