@@ -165,8 +165,15 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf},
             body: JSON.stringify(values)
         });
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.message || 'Unable to complete this request.');
+        let body = {};
+        try { body = await response.json(); } catch (e) {}
+        if (!response.ok) {
+            const fallback = response.status === 419 ? 'Your session expired. Refresh the page and try again.'
+                : response.status === 401 ? 'Please sign in again.'
+                : response.status >= 500 ? 'The SMS service is not responding. Please try again in a minute.'
+                : 'Unable to complete this request.';
+            throw new Error(body.message || fallback);
+        }
         return body;
     };
 

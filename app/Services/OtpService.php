@@ -62,8 +62,10 @@ class OtpService
         try {
             $otp === null ? $this->teamzoSend($phone) : $this->deliver($phone, $otp);
         } catch (\Throwable $e) {
-            Log::error('OTP delivery failed: ' . $e->getMessage());
-            $this->record($phone, null, 'failed', $e->getMessage());
+            // the exception text carries the gateway URL (API key + OTP in the query string): never log it
+            $safe = preg_replace('/https?:\/\/\S+/', '[gateway url hidden]', $e->getMessage());
+            Log::error('OTP delivery failed: ' . $safe);
+            $this->record($phone, null, 'failed', $safe);
             return ['ok' => false, 'status' => 502, 'message' => 'Could not send OTP. Please try again.'];
         }
 
@@ -281,7 +283,7 @@ class OtpService
 
         if ($driver === 'smsgatewayhub') {
             $cfg = config('services.smsgatewayhub');
-            $response = Http::timeout(15)->get('https://www.smsgatewayhub.com/api/mt/SendSMS', [
+            $response = Http::connectTimeout(5)->timeout(10)->get('https://www.smsgatewayhub.com/api/mt/SendSMS', [
                 'APIKey' => $cfg['key'],
                 'senderid' => $cfg['senderid'],
                 'channel' => 2,
