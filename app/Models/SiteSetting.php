@@ -22,7 +22,10 @@ class SiteSetting extends Model
         }
         $all = Cache::remember('site_settings', 300, fn () => self::pluck('value', 'key')->all());
 
-        return ($all[$key] ?? null) ?: $default;
+        $value = $all[$key] ?? null;
+
+        // '0' is a real value (device limit off / no limit): only a missing or empty setting falls back to the default
+        return ($value === null || $value === '') ? $default : $value;
     }
 
     public static function put(string $key, ?string $value): void
