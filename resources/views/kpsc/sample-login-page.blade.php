@@ -211,7 +211,7 @@
         var r = await post('{{ url("verify-otp") }}', p);
         btn.disabled = false;
         if (!r.ok) { notify('error', r.data.message); return; }
-        window.location.href = r.data.redirect === '/' ? '{{ url("/") }}' : '{{ url("account-settings") }}';
+        window.location.href = r.data.redirect === '/' ? '{{ url("/") }}' : (r.data.redirect === 'devices/limit' ? '{{ url("devices/limit") }}' : '{{ url("account-settings") }}');
     });
 })();
 </script>

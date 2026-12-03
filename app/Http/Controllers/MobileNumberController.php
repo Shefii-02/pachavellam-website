@@ -98,6 +98,11 @@ class MobileNumberController extends Controller
         $request->session()->regenerate();
         \App\Support\LoginDebug::log('5 verify-otp: after session regenerate', ['auth_now' => auth()->check(), 'device_sid' => $request->session()->get('device_sid')]);
 
+        if ($request->session()->has('device_limit_ticket')) {
+            // the device limit undid this sign in: send the person to the screen where one device can be removed
+            return response()->json(['status' => 'device_limit', 'message' => 'Your account is already signed in on the maximum number of devices.', 'redirect' => 'devices/limit']);
+        }
+
         $complete = trim((string) $user->name) !== '' && !$isNew && $user->mobile && $user->mobile_verified_at;
         \App\Support\LoginDebug::log('6 verify-otp: answering browser', ['redirect' => $complete ? '/' : 'account-settings']);
         return response()->json([

@@ -58,7 +58,7 @@ class EnforceDeviceSession
         $response = $next($request);
 
         // the sign in that just happened was over the device limit
-        if ($request->hasSession() && $request->session()->has('device_limit_ticket') && !$request->is('devices/limit*')) {
+        if ($request->hasSession() && $request->session()->has('device_limit_ticket') && !$request->is('devices/limit*') && !$request->expectsJson()) {
             return redirect('devices/limit');
         }
 

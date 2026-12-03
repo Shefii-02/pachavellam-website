@@ -18,6 +18,11 @@ class EnsureAccountName
             return $next($request);
         }
 
+        // just signed in after removing a device: let the first page open (see DeviceController::release)
+        if ($request->session()->pull('skip_account_name_once')) {
+            return $next($request);
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Please add your full name before continuing.',

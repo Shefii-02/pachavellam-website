@@ -853,6 +853,9 @@ class HomeController extends Controller
  
         
             if (Auth::attempt($credentials,$remember_me)) {
+                if ($request->session()->has('device_limit_ticket')) {
+                    return redirect('devices/limit');   // over the device limit: choose a device to sign out
+                }
               
             //   $val = redirect()->intended()->getTargetUrl();
             //   if($val == "https://www.pachavellam.com"){

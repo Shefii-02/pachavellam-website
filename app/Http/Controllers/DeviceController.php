@@ -48,6 +48,7 @@ class DeviceController extends Controller
         $remember = (bool) $request->session()->pull('device_limit_remember', false);
         $request->session()->forget('device_limit_ticket');
         Auth::guard('web')->login($user, $remember);   // opens this device (the Login listener)
+        $request->session()->put('skip_account_name_once', true);   // land on the page asked for; do not bounce to account settings this time
 
         return redirect()->intended('/');
     }
