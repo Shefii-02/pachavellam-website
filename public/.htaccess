@@ -5,9 +5,11 @@
 
     RewriteEngine On
 
-    # Force https + www (single host keeps session/CSRF cookies consistent)
-    RewriteCond %{HTTP_HOST} ^pachavellam\.com$ [NC]
-    RewriteRule ^ https://www.pachavellam.com%{REQUEST_URI} [L,R=301]
+    # non-www -> www redirect disabled here (handled by Cloudflare)
+    # RewriteCond %{HTTP_HOST} ^pachavellam\.com$ [NC]
+    # RewriteRule ^ https://www.pachavellam.com%{REQUEST_URI} [L,R=301]
+
+    # Force https
 
     RewriteCond %{HTTP:X-Forwarded-Proto} =http [OR]
     RewriteCond %{HTTPS} off
