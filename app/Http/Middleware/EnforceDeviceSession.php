@@ -44,6 +44,7 @@ class EnforceDeviceSession
 
         $sid = $request->hasSession() ? $request->session()->get('device_sid') : null;
         if ($sid && Auth::guard('web')->check() && !$this->devices->valid($sid)) {
+            \Illuminate\Support\Facades\Log::warning('login-debug: EnforceDeviceSession signed out a revoked device', ['sid' => $sid, 'user' => Auth::guard('web')->id(), 'path' => $request->path()]);
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

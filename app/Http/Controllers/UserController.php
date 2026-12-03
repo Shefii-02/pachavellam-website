@@ -163,6 +163,7 @@ class UserController extends Controller
     
     public function account_settings(Request $request){
         if (!auth()->check()) {
+            \Illuminate\Support\Facades\Log::warning('login-debug: account-settings reached without a login', ['has_session_cookie' => $request->hasCookie(config('session.cookie')), 'has_remember_cookie' => $request->hasCookie(auth()->guard('web')->getRecallerName()), 'device_sid' => $request->session()->get('device_sid'), 'session_id' => substr($request->session()->getId(), 0, 8), 'host' => $request->getHost(), 'secure' => $request->isSecure()]);
             return redirect('/sign-in');
         }
 

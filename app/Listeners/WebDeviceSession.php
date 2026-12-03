@@ -25,6 +25,7 @@ class WebDeviceSession
             return;
         }
         if ($this->devices->overLimit($user)) {
+            \Illuminate\Support\Facades\Log::warning('login-debug: device limit reached, sign in undone', ['user' => $user->id, 'path' => $request->path()]);
             $ticket = $this->devices->ticket($user);
             $remember = $request->hasCookie(\Illuminate\Support\Facades\Auth::guard('web')->getRecallerName());
             \Illuminate\Support\Facades\Auth::guard('web')->logout();
