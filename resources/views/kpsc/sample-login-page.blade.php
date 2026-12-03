@@ -39,6 +39,9 @@
         .si-or { display:flex; align-items:center; gap:10px; color:var(--pv-muted); font-size:.8rem; margin:16px 0 4px; } .si-or::before, .si-or::after { content:""; flex:1; border-top:1px solid var(--pv-border); }
         .si-google { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin-top:10px; padding:11px; border:1px solid var(--pv-border); border-radius:12px; background:var(--pv-surface); color:var(--pv-text) !important; font-weight:700; text-decoration:none !important; }
         .si-google img { width:20px; height:20px; }
+        .si-inapp { display:none; margin-top:10px; padding:12px; border-radius:12px; background:#fff7e0; color:#7c4f06; font-size:.85rem; }
+        .si-inapp a, .si-inapp button { display:inline-block; margin:8px 8px 0 0; padding:7px 12px; border:0; border-radius:10px; background:#d97706; color:#fff !important; font-weight:700; font-size:.82rem; }
+        [data-theme="dark"] .si-inapp, .dark .si-inapp { background:#3a2c0a; color:#fcd34d; }
         .si-foot { text-align:center; margin-top:14px; font-size:.78rem; color:var(--pv-muted); } .si-foot a { color:var(--pv-brand); font-weight:700; }
         .si-ref { display:flex; align-items:center; gap:10px; background:#fff7e0; color:#7c4f06; border-radius:14px; padding:10px 14px; font-size:.88rem; font-weight:600; margin-bottom:12px; }
         .si-ref i { font-size:1.4rem; color:#d97706; }
@@ -91,10 +94,17 @@
         </form>
 
         <div class="si-or">or</div>
-        <a href="{{ route('auth.google') }}" class="si-google"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">Continue with Google</a>
+        <a href="{{ route('auth.google') }}" class="si-google" id="googleBtn"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">Continue with Google</a>
+        <div class="si-inapp" id="inappBox">
+            <strong>Google sign-in does not work inside this app's browser.</strong><br>
+            Open this page in Chrome or Safari to continue with Google. Mobile OTP works here.
+            <div><a href="#" id="inappOpen" style="display:none">Open in Chrome</a><button type="button" id="inappCopy">Copy link</button></div>
+            <div id="inappHint" style="margin-top:6px"></div>
+        </div>
     </div>
 
-    <div class="si-foot">By continuing you agree to our <a href="{{ url('info/terms-and-conditions') }}">Terms &amp; Privacy</a>.<br><a href="{{ url('/') }}">Skip for now &mdash; browse the site</a></div>
+    <div class="si-foot">By continuing you agree to our <a href="{{ url('info/terms-and-conditions') }}">Terms &amp; Privacy</a>.<br>
+        {{-- <a href="{{ url('/') }}">Skip for now &mdash; browse the site</a></div> --}}
 </div></div></div>
 @endsection
 @section('scripts')
@@ -111,6 +121,31 @@
     async function freshToken() {
         try { var r = await fetch('{{ url('csrf-token') }}', { headers: {'Accept': 'application/json'}, credentials: 'same-origin', cache: 'no-store' }); csrf = (await r.json()).token || csrf; } catch (e) {}
     }
+    // Google blocks OAuth in embedded webviews (403 disallowed_useragent): intercept the tap and send the user to the real browser
+    (function () {
+        var ua = navigator.userAgent || '';
+        if (!/FBAN|FBAV|FB_IAB|Instagram|Line\/|; wv\)|Telegram|MicroMessenger|Snapchat|Twitter|LinkedInApp|GSA\//i.test(ua)) { return; }
+        var android = /Android/i.test(ua), box = $('inappBox'), googleUrl = '{{ route('auth.google') }}', pageUrl = '{{ url('sign-in') }}';
+        box.style.display = 'block';
+        if (android) {
+            var u = new URL(googleUrl);
+            $('inappOpen').href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(googleUrl) + ';end';
+            $('inappOpen').style.display = 'inline-block';
+        } else {
+            $('inappHint').textContent = 'Tap the menu (\u22EF or share icon) and choose "Open in Safari" / "Open in browser", or copy the link.';
+        }
+        $('googleBtn').addEventListener('click', function (e) {
+            e.preventDefault();
+            box.scrollIntoView({behavior: 'smooth', block: 'center'});
+            if (android) { window.location.href = $('inappOpen').href; }
+        });
+        $('inappCopy').addEventListener('click', function () {
+            var done = function () { $('inappCopy').textContent = 'Link copied'; };
+            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pageUrl).then(done, function () { window.prompt('Copy this link', pageUrl); }); }
+            else { window.prompt('Copy this link', pageUrl); }
+        });
+    })();
+
     window.addEventListener('pageshow', function (e) { if (e.persisted) freshToken(); });
     freshToken();
 
