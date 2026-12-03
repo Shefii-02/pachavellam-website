@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('api', \App\Http\Middleware\SecurityGate::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\LogRequest::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnforceDeviceSession::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\LoginDebugTrace::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureAccountName::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\EnforceDeviceSession::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogRequest::class);

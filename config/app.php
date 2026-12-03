@@ -41,6 +41,9 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    // LOGIN_DEBUG=true writes a step by step sign in trace to storage/logs/login-debug.log
+    'login_debug' => (bool) env('LOGIN_DEBUG', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

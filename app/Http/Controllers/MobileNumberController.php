@@ -59,7 +59,9 @@ class MobileNumberController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Please enter a valid mobile number.'], 422);
         }
 
+        \App\Support\LoginDebug::log('1 send-otp: sending', ['phone_tail' => substr($phone, -4)]);
         $result = $otp->send($phone);
+        \App\Support\LoginDebug::log('1 send-otp: result', ['ok' => $result['ok'], 'http' => $result['status'], 'msg' => $result['message']]);
 
         return response()->json([
             'status' => $result['ok'] ? 'success' : 'error',
@@ -82,16 +84,22 @@ class MobileNumberController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Please enter a valid mobile number.'], 422);
         }
 
+        \App\Support\LoginDebug::log('2 verify-otp: checking code', ['phone_tail' => substr($phone, -4)]);
         $result = $otp->verify($phone, $data['otp']);
+        \App\Support\LoginDebug::log('2 verify-otp: code result', ['ok' => $result['ok'], 'http' => $result['status'], 'msg' => $result['message']]);
         if (!$result['ok']) {
             return response()->json(['status' => 'error', 'message' => $result['message']], $result['status']);
         }
 
         [$user, $isNew] = $otp->findOrCreateUser($phone, $data['country_code']);
+        \App\Support\LoginDebug::log('3 verify-otp: user found', ['user' => $user->id, 'is_new' => $isNew, 'type' => $user->type, 'has_name' => trim((string) $user->name) !== '', 'has_mobile' => (bool) $user->mobile]);
         auth()->login($user, true);
+        \App\Support\LoginDebug::log('4 verify-otp: after auth()->login', ['auth_now' => auth()->check(), 'device_sid' => $request->session()->get('device_sid'), 'limit_ticket' => $request->session()->has('device_limit_ticket')]);
         $request->session()->regenerate();
+        \App\Support\LoginDebug::log('5 verify-otp: after session regenerate', ['auth_now' => auth()->check(), 'device_sid' => $request->session()->get('device_sid')]);
 
         $complete = trim((string) $user->name) !== '' && !$isNew && $user->mobile && $user->mobile_verified_at;
+        \App\Support\LoginDebug::log('6 verify-otp: answering browser', ['redirect' => $complete ? '/' : 'account-settings']);
         return response()->json([
             'status' => 'success',
             'message' => 'Logged in successfully.',

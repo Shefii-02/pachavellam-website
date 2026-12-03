@@ -20,6 +20,7 @@ class WebDeviceSession
         }
         $user = $event->user;
         $request = request();
+        \App\Support\LoginDebug::log('3a login listener: Login event', ['user' => $user->id, 'exempt' => $this->devices->exempt($user), 'over_limit' => $this->devices->overLimit($user)]);
         // staff, and staff impersonating a student, are never limited or counted
         if ($this->devices->exempt($user) || $request->session()->has('impersonator_id') || $request->session()->has('impersonating')) {
             return;
@@ -36,6 +37,7 @@ class WebDeviceSession
             return;
         }
         $request->session()->put('device_sid', $this->devices->open($user, $request, 'web')->sid);
+        \App\Support\LoginDebug::log('3b login listener: device opened', ['user' => $user->id, 'device_sid' => $request->session()->get('device_sid')]);
     }
 
     public function logout(Logout $event): void

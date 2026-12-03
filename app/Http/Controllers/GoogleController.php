@@ -43,8 +43,10 @@ class GoogleController extends Controller
                 }
             }
 
+            \App\Support\LoginDebug::log('G1 google callback: account lookup', ['found' => (bool) $account, 'user' => $account?->id]);
             if ($account) {
                 Auth::login($account, true);
+                \App\Support\LoginDebug::log('G2 google callback: after Auth::login', ['auth_now' => Auth::check(), 'device_sid' => request()->session()->get('device_sid'), 'limit_ticket' => request()->session()->has('device_limit_ticket')]);
 
                 if (!$account->mobile || trim((string) $account->name) === '') {
                     return redirect()->route('account-settings');
