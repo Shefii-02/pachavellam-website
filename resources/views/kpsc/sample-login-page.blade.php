@@ -146,14 +146,20 @@
         });
     })();
 
-    window.addEventListener('pageshow', function (e) { if (e.persisted) freshToken(); });
-    freshToken();
+    window.addEventListener('pageshow', function (e) { if (e.persisted) tokenReady = freshToken(); });
+    var tokenReady = freshToken();   // a tap before this finishes waits for it
 
-    async function post(url, payload, retried) {
-        var res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf}, body: JSON.stringify(payload), credentials: 'same-origin' });
-        if (res.status === 419 && !retried) { await freshToken(); return post(url, payload, true); }
+    async function post(url, payload, tries) {
+        tries = tries || 0;
+        try { await tokenReady; } catch (e) {}
+        var res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf}, body: JSON.stringify(payload), credentials: 'same-origin', cache: 'no-store' });
         var data = {};
         try { data = await res.json(); } catch (e) {}
+        if (res.status === 419 && tries < 2) {
+            // in-app browsers can store the session cookie late: use the token the 419 answer brought, else ask for a new one, then retry
+            if (data.token) { csrf = data.token; } else { await freshToken(); }
+            return post(url, payload, tries + 1);
+        }
         if (!res.ok && !data.message) { data.message = res.status === 422 ? 'Please check the details and try again.' : 'Something went wrong. Please try again.'; }
         if (data.errors) { data.message = Object.values(data.errors)[0][0]; }
         return {ok: res.ok, data: data};

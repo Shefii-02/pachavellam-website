@@ -44,8 +44,8 @@ class AuthController extends Controller
     protected function deviceGate(User $user, Request $request)
     {
         $ds = app(\App\Services\DeviceSessions::class);
-        if (!$ds->overLimit($user)) {
-            return null;
+        if (!$ds->overLimit($user) || !$ds->blocks()) {
+            return null;   // over the limit is only a warning unless the admin chose to block
         }
 
         return response()->json([

@@ -61,7 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // an expired / missing CSRF token (old page kept by an in-app browser, session cookie not stored yet): back to the form with a fresh token and a message, not a 419 page
         $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Your session expired. Please refresh the page and try again.'], 419);
+                return response()->json(['message' => 'Your session expired. Please refresh the page and try again.', 'token' => csrf_token()], 419);   // the new token lets the page retry at once
             }
             $to = $request->is('sign-in', 'sign-up') ? url('sign-in') : url()->previous(url('/'));
 

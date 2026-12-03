@@ -107,7 +107,8 @@
 
     @yield('header-tab')
 
-
+    @include('partials.device-warning')
+    @include('partials.adblock-notice')
 
     @yield('content')
 

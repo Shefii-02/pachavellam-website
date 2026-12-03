@@ -25,7 +25,10 @@ class WebDeviceSession
         if ($this->devices->exempt($user) || $request->session()->has('impersonator_id') || $request->session()->has('impersonating')) {
             return;
         }
-        if ($this->devices->overLimit($user)) {
+        if ($this->devices->overLimit($user) && !$this->devices->blocks()) {
+            // warning only: the person signs in; the page shows a note to remove devices they no longer use
+            $request->session()->put('device_warning', 'Your account is signed in on more devices than allowed (' . $this->devices->limit($user) . '). Please sign out of devices you no longer use.');
+        } elseif ($this->devices->overLimit($user)) {
             \Illuminate\Support\Facades\Log::warning('login-debug: device limit reached, sign in undone', ['user' => $user->id, 'path' => $request->path()]);
             $ticket = $this->devices->ticket($user);
             $remember = $request->hasCookie(\Illuminate\Support\Facades\Auth::guard('web')->getRecallerName());

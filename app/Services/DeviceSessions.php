@@ -42,6 +42,12 @@ class DeviceSessions
         return SiteSetting::get('device_limit_enabled', '1') !== '0';
     }
 
+    /** Over the limit: true = the sign in is stopped (admin choice); default false = the person signs in and only sees a warning. */
+    public function blocks(): bool
+    {
+        return $this->limitEnabled() && SiteSetting::get('device_limit_block', '0') === '1';
+    }
+
     public function staleDays(): int
     {
         return max(1, (int) SiteSetting::get('device_stale_days', '30'));
