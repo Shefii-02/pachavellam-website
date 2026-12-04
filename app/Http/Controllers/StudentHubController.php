@@ -156,8 +156,10 @@ class StudentHubController extends Controller
         $orders = CourseAdmission::with('course:id,slug,title')->where('user_id', $user->id)->where('status', '!=', 'pending')->orderByDesc('id')->limit(30)->get();
 
         $progress = app(\App\Services\StudentProgress::class);
+        [$savedCount, $savedGroups] = \App\Http\Controllers\cms\McqBookmarkController::groupsFor($user->id);
 
         return view('kpsc.hub.account', [
+            'savedCount' => $savedCount, 'savedGroups' => $savedGroups,
             'progress' => $progress->summary($user->id), 'board' => $progress->leaderboard($user->id), 'activity' => $progress->activity($user->id),
             'trend' => $progress->trend($user->id, 'day'), 'referral' => app(\App\Services\ReferralService::class)->forStudent($user),
             'title' => 'My profile', 'user' => $user, 'admissions' => $user->activeAdmissions()->filter(fn ($a) => $a->course),

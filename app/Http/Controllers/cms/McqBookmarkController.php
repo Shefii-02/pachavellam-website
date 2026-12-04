@@ -33,10 +33,11 @@ class McqBookmarkController extends Controller
         return response()->json(['saved' => $saved, 'count' => QuestionBookmark::where('user_id', auth()->id())->count()]);
     }
 
-    /** My account > Saved questions, newest first, grouped by exam. */
-    public function index(McqExam $mcq)
+    /** The saved questions of a student, newest first, grouped by exam: [count, groups]. */
+    public static function groupsFor(int $userId): array
     {
-        $marks = QuestionBookmark::where('user_id', auth()->id())->orderByDesc('id')->get();
+        $mcq = app(McqExam::class);
+        $marks = QuestionBookmark::where('user_id', $userId)->orderByDesc('id')->get();
         $qs = DailyExamdetails::whereIn('id', $marks->pluck('question_id'))->get()->keyBy('id');
         $exams = DailyExam::whereIn('id', $marks->pluck('exam_id')->unique())->get()->keyBy('id');
         $groups = [];
@@ -50,6 +51,14 @@ class McqBookmarkController extends Controller
             $groups[$e->id]['items'][] = ['id' => $q->id, 'q' => McqExam::html($q->question), 'o' => $mcq->options($q), 'correct' => $mcq->correctIndex($q), 'notes' => McqExam::html($q->notes)];
         }
 
-        return view('kpsc.mcq.bookmarks', ['title' => 'Saved questions', 'groups' => array_values($groups), 'count' => $marks->count()]);
+        return [$marks->count(), array_values($groups)];
+    }
+
+    /** My account > Saved questions: the same list on its own page. */
+    public function index()
+    {
+        [$count, $groups] = self::groupsFor(auth()->id());
+
+        return view('kpsc.mcq.bookmarks', ['title' => 'Saved questions', 'groups' => $groups, 'count' => $count]);
     }
 }
