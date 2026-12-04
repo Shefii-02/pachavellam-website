@@ -16,22 +16,29 @@
         .bk-rm-lite { border:1px solid var(--pv-border); background:var(--pv-surface); color:var(--pv-brand); border-radius:10px; padding:6px 12px; font-weight:700; font-size:.82rem; margin-top:8px; cursor:pointer; } .bk-show { display:none; } .bk-wrap.rev .bk-show { display:inline-block; }
     </style>
 <div class="bk-wrap" style="padding:0">
+@php
+    $exOpts = collect($groups)->flatMap(fn ($g) => $g['items'])->unique('exam_id')->pluck('exam', 'exam_id');
+@endphp
 <div class="bk-tools">
-    <select class="bk-sel" aria-label="Filter by exam"><option value="">All exams</option>@foreach ($groups as $g)<option value="{{ $g['exam']->id }}">{{ $g['exam']->examtitle ?: ($g['exam']->exam_title ?: 'Exam') }}</option>@endforeach</select>
+    <select class="bk-sel" data-f="date" aria-label="Filter by date"><option value="">All dates</option>@foreach ($groups as $g)<option value="{{ $g['date'] }}">{{ $g['label'] }}</option>@endforeach</select>
+    <select class="bk-sel" data-f="exam" aria-label="Filter by exam"><option value="">All exams</option>@foreach ($exOpts as $id => $t)<option value="{{ $id }}">{{ $t }}</option>@endforeach</select>
     <label class="bk-rev"><input type="checkbox" class="bkRev"> Revision mode <small>(hide answers)</small></label>
 </div>
     @forelse ($groups as $g)
-        <div class="bk-ex" data-exam="{{ $g['exam']->id }}">{{ $g['exam']->examtitle ?: ($g['exam']->exam_title ?: 'Exam') }}</div>
+    <section class="bk-day" data-date="{{ $g['date'] }}">
+        <div class="bk-ex"><i class="bi bi-calendar3"></i> {{ $g['label'] }} <span class="small text-muted">· {{ count($g['items']) }}</span></div>
         @foreach ($g['items'] as $it)
-            <div class="bk-card" id="bk{{ $it['id'] }}" data-exam="{{ $g['exam']->id }}">
+            <div class="bk-card" id="bk{{ $it['id'] }}" data-exam="{{ $it['exam_id'] }}">
+                <div class="small fw-bold mb-1" style="color:var(--pv-brand)">{{ $it['exam'] }}</div>
                 <div class="bk-q">{!! $it['q'] !!}</div>
                 @foreach ($it['o'] as $k => $o)
                     <div class="bk-o {{ $k === $it['correct'] ? 'right' : '' }}"><span class="l">{{ ['', 'A', 'B', 'C', 'D'][$k] }}</span><span>{!! $o !!}</span>@if ($k === $it['correct'])<span class="ms-auto small" style="color:#0a8f5b;font-weight:800">Correct answer</span>@endif</div>
                 @endforeach
                 @if (trim(strip_tags($it['notes'])) !== '')<div class="bk-note"><b>Solution / Notes</b><br>{!! $it['notes'] !!}</div>@endif
-                <button type="button" class="bk-rm-lite bk-show" data-reveal>Show answer</button> <button type="button" class="bk-rm" data-q="{{ $it['id'] }}" data-exam="{{ $g['exam']->id }}"><i class="bi bi-bookmark-x"></i> Remove</button>
+                <button type="button" class="bk-rm-lite bk-show" data-reveal>Show answer</button> <button type="button" class="bk-rm" data-q="{{ $it['id'] }}" data-exam="{{ $it['exam_id'] }}"><i class="bi bi-bookmark-x"></i> Remove</button>
             </div>
         @endforeach
+    </section>
     @empty
         <div class="hb-note"><i class="bi bi-bookmark"></i><span class="sp">Nothing saved yet. Tap <b>☆ Save</b> on a question during an exam, or on the Solutions tab of a result.</span></div>
     @endforelse
@@ -42,13 +49,17 @@ document.addEventListener('click', function (e) {
     fetch(@json(url('kpsc/mcq')) + '/' + b.dataset.exam + '/bookmark', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify({ question_id: +b.dataset.q }) })
         .then(function (r) { return r.json(); }).then(function (d) {
             if (d.saved) return;   // it was removed elsewhere and this toggled it back on: leave the card
-            document.getElementById('bk' + b.dataset.q).remove(); [].forEach.call(document.querySelectorAll('.bkCount'), function (n) { n.textContent = d.count; });
+            var card = document.getElementById('bk' + b.dataset.q), day = card.closest('.bk-day'); card.remove(); if (day && !day.querySelector('.bk-card')) day.remove(); [].forEach.call(document.querySelectorAll('.bkCount'), function (n) { n.textContent = d.count; });
         });
 });
 document.addEventListener('change', function (e) {
     var wrap = e.target.closest('.bk-wrap'); if (!wrap) return;
     if (e.target.classList.contains('bkRev')) wrap.classList.toggle('rev', e.target.checked);
-    if (e.target.classList.contains('bk-sel')) [].forEach.call(wrap.querySelectorAll('[data-exam]'), function (n) { n.hidden = !!e.target.value && n.dataset.exam !== e.target.value; });
+    if (e.target.classList.contains('bk-sel')) {
+        var d = wrap.querySelector('[data-f=date]').value, x = wrap.querySelector('[data-f=exam]').value;
+        [].forEach.call(wrap.querySelectorAll('.bk-card'), function (c) { c.hidden = !!x && c.dataset.exam !== x; });
+        [].forEach.call(wrap.querySelectorAll('.bk-day'), function (s) { s.hidden = (!!d && s.dataset.date !== d) || !s.querySelector('.bk-card:not([hidden])'); });
+    }
 });
 document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-reveal]'); if (b) b.closest('.bk-card').classList.toggle('show');

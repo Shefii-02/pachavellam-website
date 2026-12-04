@@ -40,15 +40,17 @@ class McqBookmarkController extends Controller
         $marks = QuestionBookmark::where('user_id', $userId)->orderByDesc('id')->get();
         $qs = DailyExamdetails::whereIn('id', $marks->pluck('question_id'))->get()->keyBy('id');
         $exams = DailyExam::whereIn('id', $marks->pluck('exam_id')->unique())->get()->keyBy('id');
-        $groups = [];
+        $groups = [];   // one group per day the questions were saved, newest day first
         foreach ($marks as $m) {
             $q = $qs->get($m->question_id);
             $e = $exams->get($m->exam_id);
             if (!$q || !$e) {
                 continue;
             }
-            $groups[$e->id]['exam'] = $e;
-            $groups[$e->id]['items'][] = ['id' => $q->id, 'q' => McqExam::html($q->question), 'o' => $mcq->options($q), 'correct' => $mcq->correctIndex($q), 'notes' => McqExam::html($q->notes)];
+            $day = ($m->created_at ?? now())->format('Y-m-d');
+            $groups[$day]['date'] = $day;
+            $groups[$day]['label'] = ($m->created_at ?? now())->format('d M Y');
+            $groups[$day]['items'][] = ['id' => $q->id, 'exam_id' => $e->id, 'exam' => $e->examtitle ?: ($e->exam_title ?: 'Exam'), 'q' => McqExam::html($q->question), 'o' => $mcq->options($q), 'correct' => $mcq->correctIndex($q), 'notes' => McqExam::html($q->notes)];
         }
 
         return [$marks->count(), array_values($groups)];
