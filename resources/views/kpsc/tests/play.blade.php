@@ -66,14 +66,14 @@
             <div class="m-qh"><b><span id="qHead">Question 1</span> <span style="color:var(--pv-muted);font-weight:600" id="qOf"></span></b><span class="sp"></span>
                 <span class="m-st" id="qMarked" hidden>Marked for review</span>
                 <span class="t-pill g" id="qRight">+1</span><span class="t-pill r" id="qNeg">-0</span>
-                <button type="button" class="m-btn" id="reportBtn" aria-label="Report this question" title="Report this question"><i class="bi bi-flag" style="color:#e5484d"></i></button>
-                <button type="button" class="m-btn" id="bmBtn" title="Save this question to your profile">☆ Save</button></div>
+                <button type="button" class="m-btn" id="reportBtn" aria-label="Report this question" title="Report this question"><i class="bi bi-flag" style="color:#e5484d"></i></button></div>
             <div class="m-q" id="qText" aria-live="polite"></div>
             <img id="qImg" alt="" hidden style="max-width:100%;margin:-4px 0 12px;border-radius:8px">
             <div class="m-opts" id="qOpts" role="radiogroup" aria-labelledby="qHead"></div>
             <div class="m-bar">
                 <button class="m-btn" id="prevBtn">‹ Previous</button><button class="m-btn" id="clearBtn">Clear</button><span class="sp"></span>
-                <button class="m-btn mark" id="markBtn">Mark for review &amp; Next</button>
+                <button class="m-btn mark" id="markBtn">Mark for review</button>
+                <button type="button" class="m-btn" id="bmBtn" title="Bookmark this question to your profile">☆ Bookmark</button>
                 <button class="m-btn pri" id="nextBtn">Save &amp; Next ›</button>
             </div>
         </div>
@@ -141,7 +141,7 @@
         $('secName').textContent = secOf[q.id].title;
         $('qHead').textContent = 'Question ' + q.n; $('qOf').textContent = 'of ' + qs.length;
         $('qMarked').hidden = !a.m;
-        $('bmBtn').textContent = BM[q.id] ? '★ Saved' : '☆ Save';
+        $('bmBtn').textContent = BM[q.id] ? '★ Bookmarked' : '☆ Bookmark';
         $('palN').textContent = counts(null).ans + counts(null).markans + '/' + qs.length;
         $('qRight').textContent = '+' + q.right; $('qNeg').textContent = '-' + q.neg; $('qNeg').hidden = !q.neg;
         $('qText').innerHTML = t.q || '';
@@ -158,7 +158,7 @@
         $('prevBtn').disabled = i === 0 || !canOpen(secOf[qs[i - 1].id].id);
         var last = i === qs.length - 1 || !canOpen(secOf[qs[i + 1].id].id);
         $('nextBtn').textContent = last ? (sectional() && P.sections[P.sections.length - 1].id !== S.section ? 'Save & Submit Section' : 'Save & Submit') : 'Save & Next ›';
-        $('markBtn').textContent = a.m ? 'Unmark review' : 'Mark for review' + (last ? '' : ' & Next');
+        $('markBtn').textContent = a.m ? 'Unmark review' : 'Mark for review';
         $('clearBtn').disabled = !(a.o && a.o.length);
         $('secBtn').hidden = P.sections.length < 2;
         window.scrollTo(0, 0);
@@ -271,13 +271,13 @@
     function clearAns() { var q = qs[cur]; ans(q).o = []; touch(q); show(cur); }
     function markReview() {
         var q = qs[cur], a = ans(q), was = a.m; a.m = was ? 0 : 1; touch(q);
-        if (!was && cur < qs.length - 1 && canOpen(secOf[qs[cur + 1].id].id)) { save('ping'); show(cur + 1); } else show(cur);
+        if (!was) save('ping'); show(cur);
     }
     $('clearBtn').addEventListener('click', clearAns);
     $('markBtn').addEventListener('click', markReview);
     $('bmBtn').addEventListener('click', function () {
         var q = qs[cur];
-        post(BMURL, { question_id: q.id }).then(function (d) { if (d.saved) BM[q.id] = 1; else delete BM[q.id]; show(cur); toast(d.saved ? 'Saved to your profile' : 'Removed from saved'); }).catch(function () { toast('Could not save the question. Try again.'); });
+        post(BMURL, { question_id: q.id }).then(function (d) { if (d.saved) BM[q.id] = 1; else delete BM[q.id]; show(cur); toast(d.saved ? 'Bookmarked to your profile' : 'Bookmark removed'); }).catch(function () { toast('Could not bookmark the question. Try again.'); });
     });
     if (P.langs.length > 1) {
         $('langBtn').hidden = false;
