@@ -38,6 +38,7 @@
     .mq-tbl { width:100%; border-collapse:collapse; margin:10px 0; font-size:.9rem; } .mq-tbl td { border:1px solid var(--bd); padding:7px 10px; } .mq-tbl td:last-child { text-align:center; font-weight:800; }
     .mq-pbtn { display:none; }
     .mq-pclose, .mq-pbd { display:none; }
+    .mq-ad { display:flex; justify-content:center; align-items:center; min-height:50px; margin:14px 0 90px; overflow:hidden; }
     @media (max-width:900px) {
         .mq-grid { grid-template-columns:1fr; } .mq-pbtn { display:inline-block; }
         .mq-pal { position:fixed; left:0; right:0; bottom:0; z-index:1050; border-radius:18px 18px 0 0 !important; transform:translateY(105%); transition:transform .22s; box-shadow:0 -8px 30px rgba(0,0,0,.25); } .mq-pal.open { transform:none; }
@@ -70,6 +71,12 @@
 @endphp
 @section('content')
 <div class="page-content-wrapper"><div class="container"><div class="mq" id="mq"></div></div></div>
+@if ($mode === 'play')
+    {{-- one quiet 320x50 banner under the exam: fixed height (no layout jump), not sticky, never over the question, options or buttons --}}
+    <div class="container"><div class="mq-ad" aria-label="Advertisement"><ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-2428477024574809" data-ad-slot="9817390780"></ins></div></div>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2428477024574809" crossorigin="anonymous"></script>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+@endif
 <div class="mq-ov" id="mqOv"><div class="mq-modal" id="mqModal"></div></div>
 @if ($mode === 'result')
     {{-- one small ad under the result (admin/ads: "Test result page"); the exam screen itself never has one --}}
