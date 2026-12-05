@@ -87,7 +87,9 @@ class TestController extends Controller
             return redirect($a->exam->attemptUrl($a->id, 'result'));
         }
 
-        return view('kpsc.tests.play', ['title' => $a->exam->title, 'a' => $a, 'exam' => $a->exam, 'paper' => $paper, 'state' => $this->engine->state($a, $paper)]);
+        $saved = \Illuminate\Support\Facades\Schema::hasTable('test_question_bookmarks') ? \App\Models\TestQuestionBookmark::where('user_id', $a->user_id)->where('course_exam_id', $a->exam->id)->pluck('question_id')->all() : [];
+
+        return view('kpsc.tests.play', ['title' => $a->exam->title, 'a' => $a, 'exam' => $a->exam, 'paper' => $paper, 'state' => $this->engine->state($a, $paper), 'saved' => $saved]);
     }
 
     /** JSON: {answers: {qid: {o, m, t}}, q: current question, action: ping|pause|next_section|submit, lang} */
@@ -169,6 +171,27 @@ class TestController extends Controller
         $a->update(['rating' => $request->validate(['rating' => ['required', 'integer', 'between:1,5']])['rating']]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Save / unsave a question of this exam (My account > Saved questions). */
+    public function bookmark(Request $request, $id)
+    {
+        $exam = CourseExam::findOrFail($id);
+        $data = $request->validate(['question_id' => ['required', 'integer', 'exists:course_exam_questions,question_id,course_exam_id,' . $exam->id]]);
+        $mine = fn () => \App\Models\TestQuestionBookmark::where('user_id', $request->user()->id)->where('question_id', $data['question_id']);
+        if ($mine()->exists()) {
+            $mine()->delete();
+            $saved = false;
+        } else {
+            try {
+                \App\Models\TestQuestionBookmark::create(['user_id' => $request->user()->id, 'course_exam_id' => $exam->id, 'question_id' => $data['question_id']]);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // the same tap arrived twice at once: already saved, which is what was asked
+            }
+            $saved = true;
+        }
+
+        return response()->json(['saved' => $saved, 'count' => \App\Http\Controllers\cms\McqBookmarkController::countFor($request->user()->id)]);
     }
 
     /** Report a question, or say whether its solution helped. */

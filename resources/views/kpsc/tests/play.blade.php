@@ -2,64 +2,83 @@
 @section('title', $title)
 @section('styles')
 <style>
-    body { background: var(--pv-surface); display: flex; flex-direction: column; min-height: 100vh; }
-    .p-sec { flex: 1; min-width: 0; border: 0; background: none; text-align: left; color: var(--pv-text); padding: 0; }
-    .p-sec b { font-size: 1.02rem; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .p-sec b i { color: #2f80ed; font-size: .9rem; }
-    .p-sec small { display: block; color: var(--pv-muted); font-size: .8rem; } .p-sec small span { color: #e5484d; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .p-sec small span.low { animation: pBlink 1s infinite; } @keyframes pBlink { 50% { opacity: .35; } }
-    .p-pause { background: #e5484d !important; color: #fff !important; border-color: transparent !important; }
-    .p-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .p-rev { border: 0; background: none; color: var(--pv-text); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; }
-    .p-rev.on { background: #2f80ed; color: #fff; border-radius: 8px; padding: 6px 12px; }
-    .p-qhd { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; }
-    .p-qhd .n { background: var(--pv-surface-2); border-radius: 8px; padding: 3px 10px; font-weight: 700; }
-    .p-qhd .sp { flex: 1; font-weight: 700; color: var(--pv-text); }
-    .p-foot { position: sticky; bottom: 0; background: var(--pv-surface); border-top: 1px solid var(--pv-border); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr; gap: 10px; }
-    .p-foot .wide { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 10px; }
-    .p-main { flex: 1; }
-    .p-summary { overflow-x: auto; }
+    /* the mock-test look: top bar with timer + Submit, question card with Save, palette on the right */
+    :root { --opt: var(--pv-surface-2); --fs: 16px; --pri: #1a63e0; --ok: #0a8f5b; --bad: #e0314b; --mark: #7c4dff; }
+    body { background: var(--pv-bg, var(--pv-surface)); color: var(--pv-text); min-height: 100vh; height: auto; }
+    .m-wrap { max-width: 1180px; margin: 0 auto; padding: 10px 12px 90px; width: 100%; }
+    .m-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: 14px; padding: 8px 12px; margin-bottom: 10px; }
+    .m-top h1 { font-size: 1rem; font-weight: 800; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-chip { border-radius: 20px; padding: 4px 12px; font-weight: 800; font-size: .85rem; background: var(--pv-surface-2); border: 1px solid var(--pv-border); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .m-chip.low { background: #fde8e8; color: #a4242a; border-color: transparent; animation: mP 1s infinite; } @keyframes mP { 50% { opacity: .55; } }
+    .m-btn { border: 1px solid var(--pv-border); background: var(--pv-surface); color: var(--pv-text); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .m-btn.pri { background: var(--pri); border-color: var(--pri); color: #fff; } .m-btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+    .m-btn.mark { border-color: var(--mark); color: var(--mark); } .m-btn.on { background: #ece6ff; } .m-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .m-sec { border: 1px solid var(--pv-border); background: var(--pv-surface-2); color: var(--pv-text); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: .82rem; max-width: 36vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+    .m-card { background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: 16px; padding: 16px; }
+    .m-qh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; } .m-qh b { font-size: 1rem; } .m-qh .sp { flex: 1; }
+    .m-qh .m-st { font-size: .68rem; font-weight: 800; border-radius: 10px; padding: 2px 10px; background: #ece6ff; color: #5b34d6; }
+    .m-q { font-size: calc(var(--fs) * 1.08); line-height: 1.6; margin-bottom: 14px; overflow-wrap: anywhere; background: var(--opt); border-radius: 12px; padding: 12px 14px; }
+    .m-q img, .m-opt img { max-width: 100%; height: auto; } .m-q table { border-collapse: collapse; } .m-q td, .m-q th { border: 1px solid var(--pv-border); padding: 4px 8px; }
+    .m-opts { display: grid; gap: 8px; }
+    .m-opt { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--opt); color: var(--pv-text); border: 2px solid var(--pv-border); border-radius: 12px; padding: 12px 14px; font-size: var(--fs); line-height: 1.45; }
+    .m-opt .l { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--pv-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .82rem; }
+    .m-opt .x { flex: 1; min-width: 0; }
+    .m-opt:hover { border-color: #9db9ee; } .m-opt.sel { border-color: var(--pri); background: rgba(26, 99, 224, .08); } .m-opt.sel .l { background: var(--pri); border-color: var(--pri); color: #fff; }
+    .m-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--pv-border); position: sticky; bottom: 0; background: var(--pv-surface); } .m-bar .sp { flex: 1; }
+    .m-pal h6 { font-size: .82rem; font-weight: 800; margin: 0 0 8px; display: flex; align-items: center; } .m-pal h6 span { margin-left: auto; color: var(--pv-muted); font-weight: 600; }
+    .m-fil { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; } .m-fil button { border: 1px solid var(--pv-border); background: var(--pv-surface); color: var(--pv-text); border-radius: 16px; padding: 4px 12px; font-size: .76rem; font-weight: 700; } .m-fil button.on { background: var(--pri); border-color: var(--pri); color: #fff; }
+    .m-fil.secs button.on { background: var(--pv-text); border-color: var(--pv-text); color: var(--pv-surface); }
+    .m-fil button:disabled { opacity: .45; }
+    .m-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; max-height: 48vh; overflow: auto; padding: 2px; }
+    .m-n { position: relative; height: 38px; border-radius: 9px; border: 2px solid transparent; font-weight: 800; font-size: .85rem; background: #e9edf3; color: #52607a; }
+    .m-n.skip { background: #fde8e8; color: #a4242a; } .m-n.ans { background: var(--ok); color: #fff; } .m-n.mark, .m-n.markans { background: var(--mark); color: #fff; }
+    .m-n.markans::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: #3ddc97; border: 1.5px solid #fff; }
+    .m-n.cur { border-color: var(--pri); box-shadow: 0 0 0 2px rgba(26, 99, 224, .25); } .m-n.dim { opacity: .25; } .m-n:disabled { opacity: .4; }
+    .m-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: .74rem; color: var(--pv-muted); margin-top: 12px; } .m-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+    .m-keys { font-size: .72rem; color: var(--pv-muted); margin: 10px 0 0; }
+    .m-pbtn { display: none; }
+    [data-theme="dark"] .m-n { background: #222c3b; color: #a8b4c8; } [data-theme="dark"] .m-n.skip { background: #3a1f26; color: #ff9aa9; } [data-theme="dark"] .m-btn.on { background: #2a2150; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .m-n { background: #222c3b; color: #a8b4c8; } :root:not([data-theme="light"]) .m-n.skip { background: #3a1f26; color: #ff9aa9; } :root:not([data-theme="light"]) .m-n.ans, :root:not([data-theme="light"]) .m-n.mark, :root:not([data-theme="light"]) .m-n.markans { color: #fff; } }
     .p-radio { display: flex; align-items: center; gap: 14px; padding: 12px 4px; width: 100%; border: 0; background: none; color: var(--pv-text); font-size: 1rem; text-align: left; }
-    .p-radio i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pv-border); flex: none; }
-    .p-radio[aria-checked="true"] i { border: 7px solid #2f80ed; }
-    .p-radio:disabled { color: var(--pv-muted); opacity: .55; }
-    @media (min-width: 992px) {
-        body.wide { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr auto; }
-        body.wide .t-top { grid-column: 1 / -1; }
-        body.wide .p-side { display: block !important; grid-row: 2 / 4; grid-column: 2; border-left: 1px solid var(--pv-border); overflow: auto; padding: 14px; }
-        body.wide #palBtn { display: none; }
+    .p-radio i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pv-border); flex: none; } .p-radio[aria-checked="true"] i { border: 7px solid var(--pri); } .p-radio:disabled { color: var(--pv-muted); opacity: .55; }
+    .p-summary { overflow-x: auto; }
+    @media (max-width: 900px) {
+        .m-grid { grid-template-columns: 1fr; } .m-pbtn { display: inline-flex; } .m-side { display: none !important; } .m-bar .m-btn { flex: 1 1 auto; padding: 10px 8px; }
+        .m-sec { max-width: 28vw; }
     }
 </style>
 @endsection
 @section('content')
-<div class="t-top">
-    <button class="t-ibtn p-pause" id="pauseBtn" aria-label="Pause test"><i class="bi bi-pause-fill"></i></button>
-    <button class="p-sec" id="secBtn" aria-haspopup="dialog"><b><span id="secName"></span> <i class="bi bi-chevron-down"></i></b><small><span id="clockLbl">Time left</span>: <span id="clock">--:--</span></small></button>
-    <button class="t-ibtn" id="langBtn" aria-label="Change language" title="Language" hidden><i class="bi bi-translate"></i></button>
-    <button class="t-ibtn" id="palBtn" aria-label="All questions"><i class="bi bi-grid-3x3-gap"></i></button>
-</div>
-
-<main class="p-main"><div class="t-q">
-    <div class="p-meta">
-        <span class="t-pill" id="qType">Question Type : Multiple Choice</span>
-        <button class="p-rev" id="revBtn" aria-pressed="false"><span>Review</span> <i class="bi bi-star"></i></button>
+<div class="m-wrap">
+    <div class="m-top">
+        <button class="m-btn bad" id="pauseBtn" aria-label="Pause test" title="Pause"><i class="bi bi-pause-fill"></i></button>
+        <h1>{{ $exam->title }}</h1>
+        <button class="m-sec" id="secBtn" aria-haspopup="dialog"><span id="secName"></span> <i class="bi bi-chevron-down"></i></button>
+        <span class="m-chip" id="clockChip" title="Time left">⏱ <span id="clock">--:--</span></span>
+        <button class="m-btn" id="langBtn" aria-label="Change language" title="Language" hidden><i class="bi bi-translate"></i></button>
+        <button class="m-btn" id="fsm" title="Smaller text">A−</button><button class="m-btn" id="fsp" title="Larger text">A+</button>
+        <button class="m-btn m-pbtn" id="palBtn" aria-label="All questions">☰ <span id="palN"></span></button>
+        <button class="m-btn bad" id="subBtn">Submit</button>
     </div>
-    <div class="p-qhd"><span class="n" id="qNo">1</span><span class="sp">Question</span><span class="t-pill g" id="qRight">+1</span><span class="t-pill r" id="qNeg">-0</span></div>
-    <div class="t-qtext" id="qText" aria-live="polite"></div>
-    <img id="qImg" alt="" hidden style="max-width:100%;margin-top:10px;border-radius:8px">
-    <div id="qOpts" role="radiogroup" aria-labelledby="qNo"></div>
-    <div style="height:30px"></div>
-</div></main>
-
-<aside class="p-side" style="display:none" id="side"></aside>
-
-<div class="p-foot">
-    <div class="wide">
-        <button class="t-btn" id="prevBtn"><i class="bi bi-chevron-left"></i> Prev</button>
-        <button class="t-btn" id="clearBtn">Clear Response</button>
+    <div class="m-grid">
+        <div class="m-card" id="mQ">
+            <div class="m-qh"><b><span id="qHead">Question 1</span> <span style="color:var(--pv-muted);font-weight:600" id="qOf"></span></b><span class="sp"></span>
+                <span class="m-st" id="qMarked" hidden>Marked for review</span>
+                <span class="t-pill g" id="qRight">+1</span><span class="t-pill r" id="qNeg">-0</span>
+                <button type="button" class="m-btn" id="reportBtn" aria-label="Report this question" title="Report this question"><i class="bi bi-flag" style="color:#e5484d"></i></button>
+                <button type="button" class="m-btn" id="bmBtn" title="Save this question to your profile">☆ Save</button></div>
+            <div class="m-q" id="qText" aria-live="polite"></div>
+            <img id="qImg" alt="" hidden style="max-width:100%;margin:-4px 0 12px;border-radius:8px">
+            <div class="m-opts" id="qOpts" role="radiogroup" aria-labelledby="qHead"></div>
+            <div class="m-bar">
+                <button class="m-btn" id="prevBtn">‹ Previous</button><button class="m-btn" id="clearBtn">Clear</button><span class="sp"></span>
+                <button class="m-btn mark" id="markBtn">Mark for review &amp; Next</button>
+                <button class="m-btn pri" id="nextBtn">Save &amp; Next ›</button>
+            </div>
+        </div>
+        <aside class="m-card m-pal m-side" id="side"></aside>
     </div>
-    <button class="t-btn" id="reportBtn" aria-label="Report this question"><i class="bi bi-flag" style="color:#e5484d"></i></button>
-    <button class="t-btn pri" id="nextBtn">Save &amp; Next</button>
 </div>
 
 {{-- sheets --}}
@@ -69,8 +88,8 @@
 </div></div>
 
 <div class="t-sheet-bg" id="palSheet" hidden><div class="t-sheet" role="dialog" aria-modal="true" aria-label="All questions">
-    <div class="t-sheet-hd" style="padding:6px 10px 6px 0;border:0"><span></span><button class="t-ibtn" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
-    <div id="palBody" style="display:flex;flex-direction:column;min-height:0;flex:1"></div>
+    <div class="t-sheet-hd" style="padding:6px 10px 6px 18px"><span>Question palette</span><button class="t-ibtn" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+    <div id="palBody" class="t-sheet-bd m-pal" style="min-height:0;flex:1"></div>
 </div></div>
 
 <div class="t-sheet-bg" id="dlg" hidden style="align-items:center"><div class="t-sheet center" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" style="max-width:560px">
@@ -78,7 +97,7 @@
     <div class="t-sheet-ft" style="border:0" id="dlgF"></div>
 </div></div>
 
-@php $boot = ['paper' => $paper, 'state' => $state, 'answers' => (object) ($a->answers ?: []), 'lang' => $a->lang, 'q' => $a->current_question_id]; @endphp
+@php $boot = ['paper' => $paper, 'state' => $state, 'answers' => (object) ($a->answers ?: []), 'lang' => $a->lang, 'q' => $a->current_question_id, 'saved' => $saved ?? []]; @endphp
 <script type="application/json" id="paperData">@json($boot)</script>
 @endsection
 @section('scripts')
@@ -93,7 +112,11 @@
     P.sections.forEach(function (s) { s.questions.forEach(function (q) { qs.push(q); secOf[q.id] = s; }); });
     var cur = 0, left = S.remaining, busy = false, ended = false;
     var $ = function (id) { return document.getElementById(id); };
-    if (window.innerWidth >= 992) document.body.classList.add('wide');
+    var BM = {}; (D.saved || []).forEach(function (k) { BM[k] = 1; }); var BMURL = @json(url('tests/' . $exam->id . '/bookmark'));
+    var fs = 16; try { fs = parseInt(localStorage.getItem('mq_fs')) || 16; } catch (e) {}
+    function setFs(d) { fs = Math.min(24, Math.max(13, fs + d)); document.documentElement.style.setProperty('--fs', fs + 'px'); try { localStorage.setItem('mq_fs', fs); } catch (e) {} }
+    document.documentElement.style.setProperty('--fs', fs + 'px');
+    var palFilter = 'all';
 
     function ans(q) { return A[q.id] || (A[q.id] = { o: [], m: 0, v: 0, t: 0 }); }
     function touch(q) { dirty[q.id] = 1; }
@@ -116,25 +139,28 @@
         var q = qs[i], a = ans(q), t = q.langs[lang] || q.langs[Object.keys(q.langs)[0]];
         if (!a.v) { a.v = 1; touch(q); }
         $('secName').textContent = secOf[q.id].title;
-        $('qNo').textContent = q.n;
-        $('qType').textContent = 'Question Type : ' + (q.type === 'multiple' ? 'Multiple Answers' : (q.type === 'truefalse' ? 'True / False' : 'Multiple Choice'));
+        $('qHead').textContent = 'Question ' + q.n; $('qOf').textContent = 'of ' + qs.length;
+        $('qMarked').hidden = !a.m;
+        $('bmBtn').textContent = BM[q.id] ? '★ Saved' : '☆ Save';
+        $('palN').textContent = counts(null).ans + counts(null).markans + '/' + qs.length;
         $('qRight').textContent = '+' + q.right; $('qNeg').textContent = '-' + q.neg; $('qNeg').hidden = !q.neg;
         $('qText').innerHTML = t.q || '';
         $('qImg').hidden = !q.img; if (q.img) $('qImg').src = q.img;
         var box = $('qOpts'); box.innerHTML = ''; box.setAttribute('role', q.type === 'multiple' ? 'group' : 'radiogroup');
         q.oimg.forEach(function (img, k) {
             var b = document.createElement('button'), on = a.o.indexOf(k + 1) >= 0;
-            b.type = 'button'; b.className = 't-opt' + (on ? ' sel' : '');
+            b.type = 'button'; b.className = 'm-opt' + (on ? ' sel' : '');
             b.setAttribute('role', q.type === 'multiple' ? 'checkbox' : 'radio'); b.setAttribute('aria-checked', on ? 'true' : 'false');
             b.innerHTML = '<span class="l">' + String.fromCharCode(65 + k) + '</span><span class="x">' + (t.o[k] || '') + (img ? '<img src="' + esc(img) + '" alt="">' : '') + '</span>';
             b.addEventListener('click', function () { pick(k + 1); });
             box.appendChild(b);
         });
-        var rv = $('revBtn'); rv.classList.toggle('on', !!a.m); rv.setAttribute('aria-pressed', a.m ? 'true' : 'false');
-        rv.innerHTML = a.m ? '<span>Marked</span> <i class="bi bi-star-fill"></i>' : '<span>Review</span> <i class="bi bi-star"></i>';
         $('prevBtn').disabled = i === 0 || !canOpen(secOf[qs[i - 1].id].id);
         var last = i === qs.length - 1 || !canOpen(secOf[qs[i + 1].id].id);
-        $('nextBtn').textContent = last ? (sectional() && P.sections[P.sections.length - 1].id !== S.section ? 'Save & Submit Section' : 'Save & Submit') : 'Save & Next';
+        $('nextBtn').textContent = last ? (sectional() && P.sections[P.sections.length - 1].id !== S.section ? 'Save & Submit Section' : 'Save & Submit') : 'Save & Next ›';
+        $('markBtn').textContent = a.m ? 'Unmark review' : 'Mark for review' + (last ? '' : ' & Next');
+        $('clearBtn').disabled = !(a.o && a.o.length);
+        $('secBtn').hidden = P.sections.length < 2;
         window.scrollTo(0, 0);
         drawSide();
     }
@@ -153,25 +179,27 @@
     }
     var palSec = null;
     function palette(target) {
-        var sid = palSec || secOf[qs[cur].id].id, sec = P.sections.filter(function (s) { return s.id === sid; })[0];
-        var h = '<div class="t-tabs" role="tablist">' + P.sections.map(function (s) {
-            return '<button class="t-tab" role="tab" data-sec="' + s.id + '" aria-selected="' + (s.id === sid) + '"' + (canOpen(s.id) ? '' : ' disabled') + '>' + esc(s.title) + '</button>';
-        }).join('') + '</div><div class="t-sheet-bd" style="flex:1">';
-        var c = counts(sid);
-        h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--pv-text)"><span>Questions: ' + c.total + (sectional() && sid === S.section ? ' | Section time left: <b data-sleft>' + fmt(left) + '</b>' : '') + '</span></div><div class="t-grid">';
+        var sid = palSec || secOf[qs[cur].id].id, sec = P.sections.filter(function (s) { return s.id === sid; })[0], c = counts(null);
+        var h = '';
+        if (P.sections.length > 1) h += '<div class="m-fil secs" role="tablist">' + P.sections.map(function (s) {
+            return '<button role="tab" data-sec="' + s.id + '" class="' + (s.id === sid ? 'on' : '') + '"' + (canOpen(s.id) ? '' : ' disabled') + '>' + esc(s.title) + '</button>';
+        }).join('') + '</div>';
+        h += '<h6>Question palette <span>' + (c.ans + c.markans) + '/' + c.total + ' answered' + (sectional() && sid === S.section ? ' · <b data-sleft>' + fmt(left) + '</b>' : '') + '</span></h6><div class="m-fil">' +
+            [['all', 'All'], ['ans', 'Answered'], ['skip', 'Not answered'], ['mark', 'Marked'], ['nv', 'Not visited']].map(function (f) { return '<button data-f="' + f[0] + '" class="' + (palFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div><div class="m-nums">';
         sec.questions.forEach(function (q) {
             var i = qs.indexOf(q), st = status(q);
-            h += '<button class="t-num ' + (st === 'nv' ? '' : st) + (i === cur ? ' cur' : '') + '" data-go="' + i + '" aria-label="Question ' + q.n + ', ' + ({ nv: 'not visited', skip: 'not answered', ans: 'answered', mark: 'marked for review', markans: 'marked and answered' })[st] + '"' + (canOpen(sid) ? '' : ' disabled') + '>' + q.n + '</button>';
+            var show = palFilter === 'all' || (palFilter === 'ans' ? (st === 'ans' || st === 'markans') : palFilter === 'mark' ? (st === 'mark' || st === 'markans') : st === palFilter);
+            h += '<button class="m-n ' + (st === 'nv' ? '' : st) + (i === cur ? ' cur' : '') + (show ? '' : ' dim') + '" data-go="' + i + '" aria-label="Question ' + q.n + ', ' + ({ nv: 'not visited', skip: 'not answered', ans: 'answered', mark: 'marked for review', markans: 'marked and answered' })[st] + '"' + (canOpen(sid) ? '' : ' disabled') + '>' + q.n + '</button>';
         });
-        h += '</div></div><div class="t-sheet-bd" style="border-top:1px solid var(--pv-border);flex:none"><div class="t-legend">' +
-            '<span><i style="background:#2f80ed;border-color:#2f80ed"></i>Answered</span><span><i style="background:#c9cfd6;border-color:#c9cfd6"></i>Not Answered</span><span><i style="background:#f5c451;border-color:#f5c451"></i>Marked for Review</span>' +
-            '<span><i></i>Not visited</span><span><i style="background:#f5c451;border-color:#f5c451;box-shadow:inset 0 0 0 4px #f5c451, inset 0 0 0 9px #2f80ed"></i>Marked &amp; Answered</span></div></div>' +
-            '<div class="t-sheet-ft">' + (sectional() && S.section !== P.sections[P.sections.length - 1].id ? '<button class="t-btn" data-act="section">Submit Section</button>' : '') + '<button class="t-btn dark" data-act="submit">Submit Test</button></div>';
+        h += '</div><div class="m-leg"><span><i style="background:var(--ok)"></i>Answered ' + (c.ans + c.markans) + '</span><span><i style="background:#fde8e8"></i>Not answered ' + c.skip + '</span><span><i style="background:var(--mark)"></i>Marked ' + (c.mark + c.markans) + '</span><span><i style="background:#e9edf3"></i>Not visited ' + c.nv + '</span></div>' +
+            '<p class="m-keys">Keys: A–D choose · ← → move · M mark · C clear</p>' +
+            (sectional() && S.section !== P.sections[P.sections.length - 1].id ? '<button class="m-btn" style="width:100%;margin-top:12px" data-act="section">Submit Section</button>' : '');
         target.innerHTML = h;
     }
-    function drawSide() { if (document.body.classList.contains('wide')) palette($('side')); }
+    function drawSide() { palette($('side')); }
     function onPalette(e) {
-        var t = e.target.closest('[data-sec],[data-go],[data-act]'); if (!t) return;
+        var t = e.target.closest('[data-sec],[data-go],[data-act],[data-f]'); if (!t) return;
+        if (t.dataset.f) { palFilter = t.dataset.f; palette(e.currentTarget.id === 'side' ? $('side') : $('palBody')); return; }
         if (t.dataset.sec) { palSec = +t.dataset.sec; palette(e.currentTarget.id === 'side' ? $('side') : $('palBody')); return; }
         if (t.dataset.go) { close('palSheet'); palSec = null; show(+t.dataset.go); return; }
         if (t.dataset.act === 'submit') { close('palSheet'); confirmSubmit(); }
@@ -179,6 +207,8 @@
     }
     $('palBody').addEventListener('click', onPalette); $('side').addEventListener('click', onPalette);
     $('palBtn').addEventListener('click', function () { palSec = null; palette($('palBody')); open('palSheet'); });
+    $('fsm').addEventListener('click', function () { setFs(-1); }); $('fsp').addEventListener('click', function () { setFs(1); });
+    $('subBtn').addEventListener('click', function () { if (sectional() && S.section !== P.sections[P.sections.length - 1].id) confirmSection(); else confirmSubmit(); });
 
     // ---------------------------------------------------------------- sections menu
     $('secBtn').addEventListener('click', function () {
@@ -205,7 +235,11 @@
         var openSheet = [].filter.call(document.querySelectorAll('.t-sheet-bg'), function (b) { return !b.hidden; })[0];
         if (openSheet) { if (e.key === 'Escape' && openSheet.id !== 'dlg') close(openSheet.id); return; }
         if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+        if (e.ctrlKey || e.metaKey) return;
+        var k = e.key.toLowerCase(), li = 'abcdef'.indexOf(k);
         if (e.key >= '1' && e.key <= '6' && +e.key <= qs[cur].oimg.length) pick(+e.key);
+        else if (k.length === 1 && li > -1 && li < qs[cur].oimg.length) pick(li + 1);
+        else if (k === 'm') markReview(); else if (k === 'c') clearAns();
         if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') show(cur - 1);
     });
     function dialog(title, body, buttons) {
@@ -234,8 +268,17 @@
     }
     $('nextBtn').addEventListener('click', function () { save('ping'); next(); });
     $('prevBtn').addEventListener('click', function () { show(cur - 1); });
-    $('clearBtn').addEventListener('click', function () { var q = qs[cur]; ans(q).o = []; touch(q); show(cur); });
-    $('revBtn').addEventListener('click', function () { var q = qs[cur], a = ans(q); a.m = a.m ? 0 : 1; touch(q); show(cur); });
+    function clearAns() { var q = qs[cur]; ans(q).o = []; touch(q); show(cur); }
+    function markReview() {
+        var q = qs[cur], a = ans(q), was = a.m; a.m = was ? 0 : 1; touch(q);
+        if (!was && cur < qs.length - 1 && canOpen(secOf[qs[cur + 1].id].id)) { save('ping'); show(cur + 1); } else show(cur);
+    }
+    $('clearBtn').addEventListener('click', clearAns);
+    $('markBtn').addEventListener('click', markReview);
+    $('bmBtn').addEventListener('click', function () {
+        var q = qs[cur];
+        post(BMURL, { question_id: q.id }).then(function (d) { if (d.saved) BM[q.id] = 1; else delete BM[q.id]; show(cur); toast(d.saved ? 'Saved to your profile' : 'Removed from saved'); }).catch(function () { toast('Could not save the question. Try again.'); });
+    });
     if (P.langs.length > 1) {
         $('langBtn').hidden = false;
         $('langBtn').addEventListener('click', function () { lang = P.langs[(P.langs.indexOf(lang) + 1) % P.langs.length]; langDirty = true; toast(LN[lang] || lang); show(cur); });
@@ -291,7 +334,7 @@
         var q = qs[cur]; if (q) { ans(q).t = (ans(q).t || 0) + 1; }
         if (left == null) { $('clock').textContent = 'No limit'; return; }
         left = Math.max(0, left - 1);
-        $('clock').textContent = fmt(left); $('clock').classList.toggle('low', left <= 60);
+        $('clock').textContent = fmt(left); $('clockChip').classList.toggle('low', left <= 60);
         var sl = document.querySelector('[data-sleft]'); if (sl) sl.textContent = fmt(left);
         if (left === 0) {
             ended = true;
@@ -306,7 +349,7 @@
             }
         }
     }, 1000);
-    $('clockLbl').textContent = sectional() ? 'Section time left' : 'Total time left';
+    $('clockChip').title = sectional() ? 'Section time left' : 'Total time left';
     setInterval(function () { if (!ended && S.status === 'running') save('ping').catch(function () {}); }, 15000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && !ended) save('ping', true).catch(function () {}); });
     window.addEventListener('beforeunload', function () { if (!ended && Object.keys(dirty).length) save('ping', true).catch(function () {}); });

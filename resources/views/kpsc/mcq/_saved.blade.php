@@ -29,14 +29,14 @@
     @forelse ($groups as $g)
     <section class="bk-day" data-date="{{ $g['date'] }}"@if (!$loop->first) hidden @endif>
         @foreach ($g['items'] as $it)
-            <div class="bk-card" id="bk{{ $it['id'] }}" data-exam="{{ $it['exam_id'] }}">
+            <div class="bk-card" id="bk{{ ($it['kind'] ?? '') === 'test' ? 't' : '' }}{{ $it['id'] }}" data-exam="{{ $it['exam_id'] }}">
                 <div class="small fw-bold mb-1" style="color:var(--pv-brand)">{{ $it['exam'] }}</div>
                 <div class="bk-q">{!! $it['q'] !!}</div>
                 @foreach ($it['o'] as $k => $o)
-                    <div class="bk-o {{ $k === $it['correct'] ? 'right' : '' }}"><span class="l">{{ ['', 'A', 'B', 'C', 'D'][$k] }}</span><span>{!! $o !!}</span>@if ($k === $it['correct'])<span class="ms-auto small" style="color:#0a8f5b;font-weight:800">Correct answer</span>@endif</div>
+                    <div class="bk-o {{ $k === $it['correct'] ? 'right' : '' }}"><span class="l">{{ chr(64 + $k) }}</span><span>{!! $o !!}</span>@if ($k === $it['correct'])<span class="ms-auto small" style="color:#0a8f5b;font-weight:800">Correct answer</span>@endif</div>
                 @endforeach
                 @if (trim(strip_tags($it['notes'])) !== '')<div class="bk-note"><b>Solution / Notes</b><br>{!! $it['notes'] !!}</div>@endif
-                <button type="button" class="bk-rm-lite bk-show" data-reveal>Show answer</button> <button type="button" class="bk-rm" data-q="{{ $it['id'] }}" data-exam="{{ $it['exam_id'] }}"><i class="bi bi-bookmark-x"></i> Remove</button>
+                <button type="button" class="bk-rm-lite bk-show" data-reveal>Show answer</button> <button type="button" class="bk-rm" data-q="{{ $it['id'] }}" data-kind="{{ $it['kind'] ?? 'mcq' }}" data-exam="{{ $it['exam_id'] }}"><i class="bi bi-bookmark-x"></i> Remove</button>
             </div>
         @endforeach
     </section>
@@ -47,10 +47,10 @@
 <script>
 document.addEventListener('click', function (e) {
     var b = e.target.closest('.bk-rm'); if (!b) return;
-    fetch(@json(url('kpsc/mcq')) + '/' + b.dataset.exam + '/bookmark', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify({ question_id: +b.dataset.q }) })
+    fetch((b.dataset.kind === 'test' ? @json(url('tests')) : @json(url('kpsc/mcq'))) + '/' + b.dataset.exam + '/bookmark', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify({ question_id: +b.dataset.q }) })
         .then(function (r) { return r.json(); }).then(function (d) {
             if (d.saved) return;   // it was removed elsewhere and this toggled it back on: leave the card
-            var card = document.getElementById('bk' + b.dataset.q), day = card.closest('.bk-day'); card.remove(); if (day && !day.querySelector('.bk-card')) { var tb = document.querySelector('.bk-tab[data-date="' + day.dataset.date + '"]'); day.remove(); if (tb) { var nx = tb.nextElementSibling || tb.previousElementSibling; tb.remove(); if (nx) nx.click(); } } [].forEach.call(document.querySelectorAll('.bkCount'), function (n) { n.textContent = d.count; });
+            var card = document.getElementById('bk' + (b.dataset.kind === 'test' ? 't' : '') + b.dataset.q), day = card.closest('.bk-day'); card.remove(); if (day && !day.querySelector('.bk-card')) { var tb = document.querySelector('.bk-tab[data-date="' + day.dataset.date + '"]'); day.remove(); if (tb) { var nx = tb.nextElementSibling || tb.previousElementSibling; tb.remove(); if (nx) nx.click(); } } [].forEach.call(document.querySelectorAll('.bkCount'), function (n) { n.textContent = d.count; });
         });
 });
 document.addEventListener('change', function (e) {

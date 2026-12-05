@@ -271,6 +271,7 @@ Route::middleware('auth')->group(function () {
     Route::get('tests/attempt/{id}/result', 'TestController@result')->whereNumber('id');
     Route::get('tests/attempt/{id}/solutions', 'TestController@solutions')->whereNumber('id');
     Route::post('tests/attempt/{id}/rate', 'TestController@rate')->whereNumber('id')->middleware('throttle:10,1');
+    Route::post('tests/{id}/bookmark', 'TestController@bookmark')->whereNumber('id')->middleware('throttle:60,1');
     Route::post('tests/{id}/report', 'TestController@report')->whereNumber('id')->middleware('throttle:20,1');
     Route::get('my-tests', 'TestController@mine');
     Route::get('my-tests/analysis', 'TestController@analysis');
