@@ -33,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cloudflare node shares one IP, so the flood gate (SecurityGate) rate-limits and auto-blocks all of them together.
         $middleware->trustProxies(at: '*', headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_HOST | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
 
+        // pachavellam.com -> www.pachavellam.com (the only place this redirect lives: no Cloudflare rule, no .htaccess rule)
+        $middleware->prepend(\App\Http\Middleware\RedirectNonWww::class);
+
         // request log for Dev Tools (api logs + daily analytics)
         // flood / DoS gate runs before everything else
         $middleware->prependToGroup('web', \App\Http\Middleware\SecurityGate::class);
