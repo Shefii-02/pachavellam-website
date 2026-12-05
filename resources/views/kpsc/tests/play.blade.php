@@ -14,7 +14,7 @@
     .m-btn.pri { background: var(--pri); border-color: var(--pri); color: #fff; } .m-btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
     .m-btn.mark { border-color: var(--mark); color: var(--mark); } .m-btn.on { background: #ece6ff; } .m-btn:disabled { opacity: .45; cursor: not-allowed; }
     .m-sec { border: 1px solid var(--pv-border); background: var(--pv-surface-2); color: var(--pv-text); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: .82rem; max-width: 36vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .m-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+    .m-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
     .m-card { background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: 16px; padding: 16px; }
     .m-qh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; } .m-qh b { font-size: 1rem; } .m-qh .sp { flex: 1; }
     .m-qh .m-st { font-size: .68rem; font-weight: 800; border-radius: 10px; padding: 2px 10px; background: #ece6ff; color: #5b34d6; }
@@ -42,10 +42,26 @@
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .m-n { background: #222c3b; color: #a8b4c8; } :root:not([data-theme="light"]) .m-n.skip { background: #3a1f26; color: #ff9aa9; } :root:not([data-theme="light"]) .m-n.ans, :root:not([data-theme="light"]) .m-n.mark, :root:not([data-theme="light"]) .m-n.markans { color: #fff; } }
     .p-radio { display: flex; align-items: center; gap: 14px; padding: 12px 4px; width: 100%; border: 0; background: none; color: var(--pv-text); font-size: 1rem; text-align: left; }
     .p-radio i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pv-border); flex: none; } .p-radio[aria-checked="true"] i { border: 7px solid var(--pri); } .p-radio:disabled { color: var(--pv-muted); opacity: .55; }
+    .m-ad { display: flex; justify-content: center; align-items: center; min-height: 50px; margin: 14px 0 0; overflow: hidden; }
+    .m-ad-d { margin-top: 12px; } .m-ad-m { display: none; }
     .p-summary { overflow-x: auto; }
     @media (max-width: 900px) {
-        .m-grid { grid-template-columns: 1fr; } .m-pbtn { display: inline-flex; } .m-side { display: none !important; } .m-bar .m-btn { flex: 1 1 auto; padding: 10px 8px; }
+        .m-ad-d { display: none; } .m-ad-m { display: flex; }
+        .m-grid { grid-template-columns: 1fr; } .m-pbtn { display: inline-flex; } .m-sidecol { display: none; } .m-bar .m-btn { flex: 1 1 auto; padding: 10px 8px; }
         .m-sec { max-width: 28vw; }
+    }
+    @media (max-width: 600px) {
+        .m-wrap { padding: 8px 8px 90px; }
+        /* two rows: pause + title, then the clock and the buttons - nothing runs off the screen */
+        .m-top { flex-wrap: wrap; gap: 6px 6px; padding: 8px; }
+        .m-top h1 { flex: 1 1 0; font-size: .95rem; }
+        .m-top .m-chip { order: 2; margin-right: auto; padding: 4px 9px; font-size: .8rem; }
+        .m-top .m-sec { order: 1; flex: 1 0 100%; max-width: 100%; text-align: left; }
+        .m-top > .m-btn { padding: 7px 10px; font-size: .82rem; }
+        .m-top #fsm, .m-top #fsp, .m-top #langBtn, .m-top #palBtn, .m-top #subBtn { order: 3; }
+        .m-bar { flex-wrap: wrap; }
+        .m-bar .sp { display: none; }
+        .m-bar #prevBtn, .m-bar #clearBtn { flex: 1 1 40%; } .m-bar #markBtn, .m-bar #bmBtn, .m-bar #nextBtn { flex: 1 1 30%; }
     }
 </style>
 @endsection
@@ -77,8 +93,14 @@
                 <button class="m-btn pri" id="nextBtn">Save &amp; Next ›</button>
             </div>
         </div>
-        <aside class="m-card m-pal m-side" id="side"></aside>
+        <div class="m-sidecol"><aside class="m-card m-pal m-side" id="side"></aside>
+            <div class="m-ad m-ad-d" aria-label="Advertisement"><ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-2428477024574809" data-ad-slot="9817390780"></ins></div></div>
     </div>
+    {{-- one quiet 320x50 banner, fixed height (no layout jump), never sticky or over the question/buttons:
+         wide screens show it under the palette, phones under the question card; only the visible one is requested --}}
+    <div class="m-ad m-ad-m" aria-label="Advertisement"><ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-2428477024574809" data-ad-slot="9817390780"></ins></div>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2428477024574809" crossorigin="anonymous"></script>
+    <script>(function () { var el = document.querySelector(window.matchMedia('(max-width: 900px)').matches ? '.m-ad-m ins' : '.m-ad-d ins'); if (el) { try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} } })();</script>
 </div>
 
 {{-- sheets --}}
