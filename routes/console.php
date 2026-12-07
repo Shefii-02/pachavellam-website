@@ -15,3 +15,12 @@ Illuminate\Support\Facades\Schedule::call(function () {
         }
     }
 })->daily()->name('prune-exception-pages');
+
+// request_logs gets a row per request and the admin dashboard aggregates over it; keep 30 days.
+// Deleted in small batches so a big backlog doesn't lock the table or time out.
+Illuminate\Support\Facades\Schedule::call(function () {
+    $cutoff = now()->subDays(30);
+    do {
+        $deleted = \App\Models\RequestLog::where('created_at', '<', $cutoff)->limit(10000)->delete();
+    } while ($deleted > 0);
+})->daily()->name('prune-request-logs')->withoutOverlapping();

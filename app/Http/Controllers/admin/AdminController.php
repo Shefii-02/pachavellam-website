@@ -17,6 +17,14 @@ class AdminController extends Controller
 {
     //
     public function dashboard(){
+        // the numbers are aggregates over request_logs; two minutes of staleness is fine and keeps the page fast
+        $data = \Illuminate\Support\Facades\Cache::remember('admin.dashboard.data', 120, fn () => $this->dashboardData());
+
+        return view('admin.dashboard', $data);
+    }
+
+    private function dashboardData(): array
+    {
         $today = \Carbon\Carbon::today();
 
         // one cheap query for the 7 day trend, one for today's numbers
@@ -50,7 +58,7 @@ class AdminController extends Controller
 
         $recentUsers = User::select('id', 'name', 'email', 'mobile', 'type', 'created_at')->latest('id')->limit(5)->get();
 
-        return view('admin.dashboard', compact('days', 'stats', 'recentErrors', 'categoryCounts', 'recentUsers', 'examTabs'));
+        return compact('days', 'stats', 'recentErrors', 'categoryCounts', 'recentUsers', 'examTabs');
     }
     
     public function general_dashboard(){
