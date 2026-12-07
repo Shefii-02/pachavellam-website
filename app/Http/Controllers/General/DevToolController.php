@@ -37,6 +37,15 @@ class DevToolController extends Controller
     public function analytics(Request $request)
     {
         $days = in_array((int) $request->days, [7, 14, 30, 90]) ? (int) $request->days : 14;
+
+        // aggregates over request_logs are heavy; a few minutes of staleness is fine
+        $data = \Illuminate\Support\Facades\Cache::remember("admin.analytics.{$days}", 300, fn () => $this->analyticsData($days));
+
+        return view('admin.general.dev-tools.analytics', $data);
+    }
+
+    private function analyticsData(int $days): array
+    {
         $from = Carbon::today()->subDays($days - 1);
 
         $daily = RequestLog::query()
@@ -81,7 +90,7 @@ class DevToolController extends Controller
             'bytes' => (int) (clone $todayRows)->sum(DB::raw('bytes_in + bytes_out')),
         ];
 
-        return view('admin.general.dev-tools.analytics', compact('daily', 'days', 'topApi', 'topWeb', 'topUsers', 'totals'));
+        return compact('daily', 'days', 'topApi', 'topWeb', 'topUsers', 'totals');
     }
 
     /** Delete request logs older than ?days (default 30). */
